@@ -66,6 +66,25 @@ public final class TextUtil {
         return builder.build();
     }
 
+    /**
+     * Renders a two-tone divider bar in alternating chunks of 2 characters so
+     * dual-colour tiers (such as Ivory Obsidian and Obsidian Matte) stand out cleanly.
+     */
+    public static Component stripedDivider(String divider, String colorA, String colorB) {
+        TextColor a = hex(colorA, TextColor.color(0x5CE1FF));
+        TextColor b = hex(colorB, a);
+        if (a.equals(b)) {
+            return Component.text(divider, a).decoration(TextDecoration.ITALIC, false);
+        }
+        TextComponent.Builder builder = Component.text();
+        for (int i = 0; i < divider.length(); i++) {
+            TextColor c = ((i / 2) % 2 == 0) ? a : b;
+            builder.append(Component.text(String.valueOf(divider.charAt(i)), c)
+                    .decoration(TextDecoration.ITALIC, false));
+        }
+        return builder.build();
+    }
+
     public static Component prefix() {
         FriendlyWallet plugin = FriendlyWallet.getInstance();
         String start = plugin.getConfig().getString("branding.title-gradient-start", "#5CE1FF");

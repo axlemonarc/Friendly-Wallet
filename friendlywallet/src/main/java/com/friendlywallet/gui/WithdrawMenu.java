@@ -89,11 +89,15 @@ public final class WithdrawMenu {
         List<Integer> denoms = currency.denominations();
         int[] slots = denoms.size() <= 4 ? XP_DENOM_SLOTS : AUREL_DENOM_SLOTS;
 
+        String typeLabel = plugin.getConfig().getString("notes.type-label", "Note");
         for (int i = 0; i < denoms.size() && i < slots.length; i++) {
             int val = denoms.get(i);
             NoteTier tier = currency.tierFor(val);
             List<Component> lore = new ArrayList<>();
-            lore.add(TextUtil.label(player, tier.label(), tier.titleColor(), false));
+            lore.add(TextUtil.label(player, tier.label(), tier.nameColor(), true));
+            if (tier.hasFlavor()) {
+                lore.add(TextUtil.label(player, tier.flavor(), "#B0BEC5", false));
+            }
             if (currency.tax().applyOnDeposit() && currency.tax().percent() > 0) {
                 long tax = currency.tax().calculateTax(val);
                 long net = Math.max(0, val - tax);
@@ -102,9 +106,19 @@ public final class WithdrawMenu {
                         .append(TextUtil.text(currency.format(net) + " (-" + currency.format(tax) + " tax)", "#FF6B6B")));
             }
             lore.add(Component.empty());
-            lore.add(TextUtil.label(player, "click to withdraw 1 note", "#7DF9FF", true));
+            lore.add(TextUtil.label(player, "click to withdraw 1 note", tier.borderColor(), true));
+            String billLabel = tier.hasDisplayName()
+                    ? tier.displayName()
+                            .replace("%value%", currency.format(val))
+                            .replace("%currency%", currency.name())
+                            .replace("%type%", typeLabel)
+                            .replace("%label%", tier.label())
+                    : currency.name() + " " + typeLabel;
+            Component buttonTitle = Component.empty()
+                    .append(TextUtil.gradientRaw(currency.format(val) + " ", tier.titleColor(), tier.titleGradientEnd(), true))
+                    .append(TextUtil.label(player, billLabel, tier.nameColor(), false));
             inv.setItem(slots[i], MenuTheme.button(plugin, Material.PAPER,
-                    TextUtil.text(currency.format(val), tier.titleColor()).decorate(net.kyori.adventure.text.format.TextDecoration.BOLD),
+                    buttonTitle,
                     lore, "WITHDRAW_VAL:" + currency.id() + ":" + val));
         }
 

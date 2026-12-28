@@ -62,9 +62,17 @@ public final class NoteFactory {
         String headerWhite = plugin.getConfig().getString("branding.header-white", "#FFFFFF");
         String negativeHex = plugin.getConfig().getString("branding.negative", "#FF6B6B");
 
+        String billLabel = tier.hasDisplayName()
+                ? tier.displayName()
+                        .replace("%value%", formattedValue)
+                        .replace("%currency%", currency.name())
+                        .replace("%type%", typeLabel)
+                        .replace("%label%", tier.label())
+                : currency.name() + " " + typeLabel;
+
         meta.displayName(Component.empty()
-                .append(TextUtil.text(formattedValue + " ", tier.titleColor()).decorate(net.kyori.adventure.text.format.TextDecoration.BOLD))
-                .append(TextUtil.label(viewer, currency.name() + " " + typeLabel, tier.borderColor(), false)));
+                .append(TextUtil.gradientRaw(formattedValue + " ", tier.titleColor(), tier.titleGradientEnd(), true))
+                .append(TextUtil.label(viewer, billLabel, tier.nameColor(), false)));
 
         meta.setCustomModelData(currency.modelDataBase() + tier.modelDataOffset());
 
@@ -77,15 +85,22 @@ public final class NoteFactory {
         String date = DateTimeFormatter.ofPattern(plugin.getConfig().getString("time.date-format", "dd.MM.yyyy"))
                 .withZone(zone).format(Instant.ofEpochMilli(now));
 
+        Component divider = TextUtil.stripedDivider(tier.resolvedDivider(), tier.borderColor(), tier.accentColor());
+
         List<Component> lore = new ArrayList<>();
-        lore.add(TextUtil.text("━━━━━━━━━━━━━━━━━━━━", tier.borderColor()));
+        lore.add(divider);
         lore.add(TextUtil.gradient(viewer, plugin.getConfig().getString("branding.server-name", "FRIENDLY: NEW ERA"),
                 plugin.getConfig().getString("branding.title-gradient-start", "#5CE1FF"),
                 plugin.getConfig().getString("branding.title-gradient-end", "#1E90FF"), true));
-        lore.add(TextUtil.label(viewer, tier.label(), tier.titleColor(), false));
+        lore.add(TextUtil.label(viewer, tier.label(), tier.nameColor(), true));
+        if (tier.hasFlavor()) {
+            lore.add(TextUtil.label(viewer, tier.flavor(), muted, false));
+        }
         lore.add(Component.empty());
-        lore.add(TextUtil.label(viewer, "information", headerWhite, true));
-        lore.add(kv(viewer, "value", formattedValue, tier.borderColor(), muted));
+        lore.add(Component.empty()
+                .append(TextUtil.text("▌ ", tier.borderColor()))
+                .append(TextUtil.label(viewer, "information", headerWhite, true)));
+        lore.add(kv(viewer, "value", formattedValue, tier.titleColor(), muted));
         lore.add(kv(viewer, "note id", noteId, accentPrimary, muted));
         lore.add(kv(viewer, "issued", date, "#A5F3FF", muted));
         if (currency.tax().applyOnDeposit() && currency.tax().percent() > 0) {
@@ -99,7 +114,7 @@ public final class NoteFactory {
         lore.add(Component.empty());
         lore.add(TextUtil.label(viewer, "right-click to redeem", tier.borderColor(), true));
         lore.add(TextUtil.label(viewer, "sneak + left-click to split", muted, false));
-        lore.add(TextUtil.text("━━━━━━━━━━━━━━━━━━━━", tier.borderColor()));
+        lore.add(divider);
         meta.lore(lore);
 
         PersistentDataContainer pdc = meta.getPersistentDataContainer();

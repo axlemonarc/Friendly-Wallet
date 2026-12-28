@@ -82,3 +82,56 @@ export function formatNoteIdSeed(seed: number): string {
   const hex = ((seed * 2654435761) >>> 0).toString(16).toUpperCase().padStart(8, '0').slice(0, 8);
   return `FW-${hex.slice(0, 4)}-${hex.slice(4, 8)}`;
 }
+
+function parseHexRgb(hex: string): [number, number, number] {
+  const clean = hex.replace('#', '');
+  if (!/^[0-9a-fA-F]{6}$/.test(clean)) return [255, 255, 255];
+  return [
+    parseInt(clean.slice(0, 2), 16),
+    parseInt(clean.slice(2, 4), 16),
+    parseInt(clean.slice(4, 6), 16),
+  ];
+}
+
+function toHexByte(n: number): string {
+  return Math.max(0, Math.min(255, Math.round(n))).toString(16).padStart(2, '0').toUpperCase();
+}
+
+export function interpolateHexColors(text: string, startHex: string, endHex: string): Array<{ char: string; color: string }> {
+  const chars = Array.from(text);
+  if (chars.length === 0) return [];
+  const [r1, g1, b1] = parseHexRgb(startHex);
+  const [r2, g2, b2] = parseHexRgb(endHex);
+  return chars.map((char, idx) => {
+    const t = chars.length === 1 ? 0 : idx / (chars.length - 1);
+    const color = `#${toHexByte(r1 + (r2 - r1) * t)}${toHexByte(g1 + (g2 - g1) * t)}${toHexByte(b1 + (b2 - b1) * t)}`;
+    return { char, color };
+  });
+}
+
+export function buildStripedDivider(divider: string, colorA: string, colorB: string): Array<{ text: string; color: string }> {
+  const chars = Array.from(divider);
+  if (chars.length === 0) return [];
+  const chunks: Array<{ text: string; color: string }> = [];
+  for (let i = 0; i < chars.length; i += 2) {
+    const color = Math.floor(i / 2) % 2 === 0 ? colorA : colorB;
+    chunks.push({ text: chars.slice(i, i + 2).join(''), color });
+  }
+  return chunks;
+}
+
+export function resolveNoteDisplayName(opts: {
+  displayName?: string;
+  formattedValue: string;
+  currencyName: string;
+  typeLabel: string;
+  tierLabel: string;
+}): string {
+  const custom = opts.displayName?.trim();
+  if (!custom) return `${opts.currencyName} ${opts.typeLabel}`;
+  return custom
+    .replaceAll('%value%', opts.formattedValue)
+    .replaceAll('%currency%', opts.currencyName)
+    .replaceAll('%type%', opts.typeLabel)
+    .replaceAll('%label%', opts.tierLabel);
+}

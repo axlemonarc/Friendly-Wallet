@@ -51,16 +51,28 @@ public final class CurrencyManager {
                     taxSec.getBoolean("apply-on-deposit", false))
                     : TaxConfig.NONE;
 
-            NoteTier defaultTier = readTier(s.getConfigurationSection("default-tier"), "Standard", "#5CE1FF", "#1E90FF", "#7DF9FF", 999);
+            NoteTier defaultTier = readTier(
+                    s.getConfigurationSection("default-tier"),
+                    "Standard", "", "#5CE1FF", "#1E90FF", "#A5F3FF", "#1E90FF", "#7DF9FF",
+                    "━━━━━━━━━━━━━━━━━━━━", "", 999);
             Map<Integer, NoteTier> tiers = new LinkedHashMap<>();
             ConfigurationSection tiersSec = s.getConfigurationSection("tiers");
             if (tiersSec != null) {
                 for (String key : tiersSec.getKeys(false)) {
                     try {
                         int val = Integer.parseInt(key);
-                        tiers.put(val, readTier(tiersSec.getConfigurationSection(key),
-                                defaultTier.label(), defaultTier.titleColor(),
-                                defaultTier.accentColor(), defaultTier.borderColor(), val));
+                        tiers.put(val, readTier(
+                                tiersSec.getConfigurationSection(key),
+                                defaultTier.label(),
+                                "",
+                                defaultTier.titleColor(),
+                                defaultTier.titleGradientEnd(),
+                                defaultTier.nameColor(),
+                                defaultTier.accentColor(),
+                                defaultTier.borderColor(),
+                                defaultTier.divider(),
+                                defaultTier.flavor(),
+                                val));
                     } catch (NumberFormatException ignored) {
                         plugin.getLogger().warning("Invalid tier key '" + key + "' under currency '" + id + "'.");
                     }
@@ -105,16 +117,25 @@ public final class CurrencyManager {
         }
     }
 
-    private NoteTier readTier(ConfigurationSection sec, String label, String title,
-                              String accent, String border, int offset) {
+    private NoteTier readTier(ConfigurationSection sec, String label, String displayName,
+                              String title, String gradientEnd, String nameColor,
+                              String accent, String border, String divider, String flavor, int offset) {
         if (sec == null) {
-            return new NoteTier(label, title, accent, border, offset, FALLBACK_TEXTURE);
+            return new NoteTier(label, displayName, title, gradientEnd, nameColor,
+                    accent, border, divider, flavor, offset, FALLBACK_TEXTURE);
         }
+        String resolvedTitle = sec.getString("title-color", title);
+        String resolvedBorder = sec.getString("border-color", border);
         return new NoteTier(
                 sec.getString("label", label),
-                sec.getString("title-color", title),
+                sec.getString("display-name", displayName),
+                resolvedTitle,
+                sec.getString("title-gradient-end", resolvedTitle),
+                sec.getString("name-color", resolvedBorder),
                 sec.getString("accent-color", accent),
-                sec.getString("border-color", border),
+                resolvedBorder,
+                sec.getString("divider", divider),
+                sec.getString("flavor", flavor),
                 sec.getInt("model-data-offset", offset),
                 sec.getString("skull-texture", FALLBACK_TEXTURE)
         );

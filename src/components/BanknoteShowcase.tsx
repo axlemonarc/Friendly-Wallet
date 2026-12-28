@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
   autoSplitDenominations,
+  buildStripedDivider,
   calculateDepositTax,
   formatNoteIdSeed,
   formatNumber,
+  interpolateHexColors,
   parseShorthandAmount,
+  resolveNoteDisplayName,
   toSmallCaps,
   totalNotesCount,
 } from '../lib/economy';
@@ -104,55 +107,89 @@ export function BanknoteShowcase({ smallCaps }: { smallCaps: boolean }) {
         </div>
 
         {/* Exact Minecraft Lore Preview */}
-        <div className="rounded-xl border border-[#5CE1FF]/30 bg-[#080D15] p-5 font-mono text-xs leading-relaxed">
-          <div style={{ color: activeTier.borderColor }}>━━━━━━━━━━━━━━━━━━━━</div>
-          <div className="mt-1 text-sm font-bold" style={{ color: activeTier.titleColor === '#3A414D' ? '#E5E7EB' : activeTier.titleColor }}>
-            {currency === 'coins' ? `$${activeTier.value}` : `${activeTier.value} XP`}{' '}
-            <span style={{ color: activeTier.borderColor }}>
-              {fmt(currency === 'coins' ? 'aurel note' : 'experience note')}
-            </span>
-          </div>
-          <div className="font-bold fw-gradient-text">{fmt('FRIENDLY: NEW ERA')}</div>
-          <div style={{ color: activeTier.borderColor }}>{fmt(activeTier.label)}</div>
-          <div className="mt-3 font-bold text-white">{fmt('information')}</div>
-          <div>
-            <span style={{ color: activeTier.borderColor }}>» </span>
-            <span className="text-[#B0BEC5]">{fmt('value: ')}</span>
-            <span style={{ color: activeTier.borderColor }}>
-              {currency === 'coins' ? `$${activeTier.value}` : `${activeTier.value} XP`}
-            </span>
-          </div>
-          <div>
-            <span className="text-[#7DF9FF]">» </span>
-            <span className="text-[#B0BEC5]">{fmt('note id: ')}</span>
-            <span className="text-[#7DF9FF]">{formatNoteIdSeed(activeTier.value)}</span>
-          </div>
-          <div>
-            <span className="text-[#A5F3FF]">» </span>
-            <span className="text-[#B0BEC5]">{fmt('issued: ')}</span>
-            <span className="text-[#A5F3FF]">28.12.2026</span>
-          </div>
-          {currency === 'coins' ? (
-            <div>
-              <span className="text-[#FF6B6B]">» </span>
-              <span className="text-[#B0BEC5]">{fmt('deposit tax: ')}</span>
-              <span className="text-[#FF6B6B]">
-                15% (-${tax.taxAmount} → ${tax.net})
-              </span>
+        {(() => {
+          const formattedValue = currency === 'coins' ? `$${activeTier.value}` : `${activeTier.value} XP`;
+          const billLabel = resolveNoteDisplayName({
+            displayName: activeTier.displayName,
+            formattedValue,
+            currencyName: currency === 'coins' ? 'Aurel' : 'Experience',
+            typeLabel: 'Note',
+            tierLabel: activeTier.label,
+          });
+          const gradChars = interpolateHexColors(formattedValue, activeTier.titleColor, activeTier.titleGradientEnd);
+          const stripes = buildStripedDivider(activeTier.divider, activeTier.borderColor, activeTier.accentColor);
+          return (
+            <div className="rounded-xl border border-[#5CE1FF]/30 bg-[#080D15] p-5 font-mono text-xs leading-relaxed">
+              <div className="whitespace-nowrap">
+                {stripes.map((s, idx) => (
+                  <span key={idx} style={{ color: s.color }}>
+                    {s.text}
+                  </span>
+                ))}
+              </div>
+              <div className="mt-1 text-sm">
+                <span className="font-bold">
+                  {gradChars.map((c, idx) => (
+                    <span key={idx} style={{ color: c.color }}>
+                      {c.char}
+                    </span>
+                  ))}
+                </span>{' '}
+                <span style={{ color: activeTier.nameColor }}>{fmt(billLabel)}</span>
+              </div>
+              <div className="font-bold fw-gradient-text">{fmt('FRIENDLY: NEW ERA')}</div>
+              <div className="font-bold" style={{ color: activeTier.nameColor }}>
+                {fmt(activeTier.label)}
+              </div>
+              <div className="text-[#B0BEC5]">{fmt(activeTier.flavor)}</div>
+              <div className="mt-3 font-bold">
+                <span style={{ color: activeTier.borderColor }}>▌ </span>
+                <span className="text-white">{fmt('information')}</span>
+              </div>
+              <div>
+                <span style={{ color: activeTier.titleColor }}>» </span>
+                <span className="text-[#B0BEC5]">{fmt('value: ')}</span>
+                <span style={{ color: activeTier.titleColor }}>{formattedValue}</span>
+              </div>
+              <div>
+                <span className="text-[#7DF9FF]">» </span>
+                <span className="text-[#B0BEC5]">{fmt('note id: ')}</span>
+                <span className="text-[#7DF9FF]">{formatNoteIdSeed(activeTier.value)}</span>
+              </div>
+              <div>
+                <span className="text-[#A5F3FF]">» </span>
+                <span className="text-[#B0BEC5]">{fmt('issued: ')}</span>
+                <span className="text-[#A5F3FF]">28.12.2026</span>
+              </div>
+              {currency === 'coins' ? (
+                <div>
+                  <span className="text-[#FF6B6B]">» </span>
+                  <span className="text-[#B0BEC5]">{fmt('deposit tax: ')}</span>
+                  <span className="text-[#FF6B6B]">
+                    15% (-${tax.taxAmount} → ${tax.net})
+                  </span>
+                </div>
+              ) : (
+                <div>
+                  <span className="text-[#55FF88]">» </span>
+                  <span className="text-[#B0BEC5]">{fmt('tax: ')}</span>
+                  <span className="text-[#55FF88]">0%</span>
+                </div>
+              )}
+              <div className="mt-3 font-bold" style={{ color: activeTier.borderColor }}>
+                {fmt('right-click to redeem')}
+              </div>
+              <div className="text-[#B0BEC5]">{fmt('sneak + left-click to split')}</div>
+              <div className="whitespace-nowrap">
+                {stripes.map((s, idx) => (
+                  <span key={idx} style={{ color: s.color }}>
+                    {s.text}
+                  </span>
+                ))}
+              </div>
             </div>
-          ) : (
-            <div>
-              <span className="text-[#55FF88]">» </span>
-              <span className="text-[#B0BEC5]">{fmt('tax: ')}</span>
-              <span className="text-[#55FF88]">0%</span>
-            </div>
-          )}
-          <div className="mt-3 font-bold" style={{ color: activeTier.borderColor }}>
-            {fmt('right-click to redeem')}
-          </div>
-          <div className="text-[#B0BEC5]">{fmt('sneak + left-click to split')}</div>
-          <div style={{ color: activeTier.borderColor }}>━━━━━━━━━━━━━━━━━━━━</div>
-        </div>
+          );
+        })()}
       </div>
 
       {/* Auto-Split & 15% Tax Simulator */}

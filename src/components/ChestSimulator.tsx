@@ -341,20 +341,23 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
     tiers.forEach((tier, idx) => {
       const slot = denomSlots[idx];
       const tax = currency === 'coins' ? calculateDepositTax(tier.value, 15) : null;
+      const formattedVal = currency === 'coins' ? `$${tier.value}` : `${tier.value} XP`;
+      const billName = currency === 'coins' ? 'Aurel Note' : 'Experience Note';
       slotMap.set(slot, {
         slot,
-        label: currency === 'coins' ? `$${tier.value}` : `${tier.value} XP`,
+        label: formattedVal,
         accent: tier.textColor,
         bg: tier.cardBg,
         border: tier.borderColor,
-        icon: <FileText className="h-3.5 w-3.5" style={{ color: tier.titleColor === '#3A414D' ? '#E5E7EB' : tier.titleColor }} />,
+        icon: <FileText className="h-3.5 w-3.5" style={{ color: tier.textColor }} />,
         lore: [
-          { text: `${currency === 'coins' ? '$' : ''}${tier.value}${currency === 'xp' ? ' XP' : ''} ${tier.label}`, color: tier.titleColor === '#FFFFFF' ? '#FFFFFF' : tier.borderColor, bold: true, plain: true },
-          { text: `Colour: ${tier.colorName}`, color: '#B0BEC5', plain: true },
+          { text: `${formattedVal} ${fmt(billName)}`, color: tier.nameColor, bold: true, plain: true },
+          { text: tier.label, color: tier.titleColor, bold: true },
+          { text: tier.flavor, color: '#B0BEC5' },
           ...(tax && tax.taxAmount > 0
             ? [{ text: `Redeems: $${tax.net} (-$${tax.taxAmount} tax)`, color: '#FF6B6B', plain: true }]
             : [{ text: 'Redeems: Full value (0% tax)', color: '#55FF88', plain: true }]),
-          { text: 'Click to withdraw 1 unique note', color: '#7DF9FF' },
+          { text: 'Click to withdraw 1 unique note', color: tier.borderColor, bold: true },
         ],
         onClick: () => submitWithdraw(currency, tier.value, false),
         ariaLabel: `Withdraw ${tier.value} ${currency}`,

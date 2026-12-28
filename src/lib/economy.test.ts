@@ -2,8 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   autoSplitDenominations,
+  buildStripedDivider,
   calculateDepositTax,
+  interpolateHexColors,
   parseShorthandAmount,
+  resolveNoteDisplayName,
   toSmallCaps,
   totalNotesCount,
 } from './economy';
@@ -59,4 +62,40 @@ test('parseShorthandAmount handles plain and shorthand whole numbers', () => {
 test('toSmallCaps preserves digits and supports Bedrock plain toggle', () => {
   assert.equal(toSmallCaps('Profile 2026', true), 'ᴘʀᴏꜰɪʟᴇ 2026');
   assert.equal(toSmallCaps('Profile 2026', false), 'Profile 2026');
+});
+
+test('banknote styling helpers compute gradients, striped dividers, and bill names', () => {
+  const grad = interpolateHexColors('$10', '#000000', '#FFFFFF');
+  assert.equal(grad.length, 3);
+  assert.equal(grad[0].color, '#000000');
+  assert.equal(grad[1].color, '#808080');
+  assert.equal(grad[2].color, '#FFFFFF');
+
+  const stripes = buildStripedDivider('━━━━━━', '#E2E8F0', '#334155');
+  assert.deepEqual(stripes, [
+    { text: '━━', color: '#E2E8F0' },
+    { text: '━━', color: '#334155' },
+    { text: '━━', color: '#E2E8F0' },
+  ]);
+
+  assert.equal(
+    resolveNoteDisplayName({
+      displayName: '',
+      formattedValue: '$1',
+      currencyName: 'Aurel',
+      typeLabel: 'Note',
+      tierLabel: 'Emerald Series',
+    }),
+    'Aurel Note',
+  );
+  assert.equal(
+    resolveNoteDisplayName({
+      displayName: '%label% Bill',
+      formattedValue: '$1',
+      currencyName: 'Aurel',
+      typeLabel: 'Note',
+      tierLabel: 'Emerald Series',
+    }),
+    'Emerald Series Bill',
+  );
 });
