@@ -1,0 +1,22 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: #090f18;
+    color: #eef6ff;
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+.fw-gradient-text {
+  background: linear-gradient(90deg, #5ce1ff 0%, #1e90ff 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

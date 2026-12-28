@@ -1,0 +1,6 @@
+{
+  "name": "FriendlyWallet Studio",
+  "description": "FriendlyWallet Paper 1.21.11 plugin package, interactive menu & banknote previewer, API kit, and GitHub Actions builder.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,268 @@
+# ==========================================================
+#                 FRIENDLY: NEW ERA
+#                  FRIENDLYWALLET
+# ==========================================================
+
+config-version: 1
+
+branding:
+  server-name: "FRIENDLY: NEW ERA"
+  # Palette matched directly to your scoreboard colour reference
+  title-gradient-start: "#5CE1FF"
+  title-gradient-end: "#1E90FF"
+  accent-primary: "#7DF9FF"
+  accent-secondary: "#5CE1FF"
+  accent-name: "#A5F3FF"
+  header-white: "#FFFFFF"
+  muted-text: "#B0BEC5"
+  positive: "#55FF88"
+  negative: "#FF6B6B"
+  warning: "#FFD166"
+
+# ── DISPLAY / BEDROCK ──────────────────────────────────────────────
+display:
+  # Automatically uses plain readable text (no Unicode small caps) for Bedrock players via Floodgate.
+  plain-text-for-bedrock: true
+  use-small-caps-java: true
+  # If a Bedrock client has trouble with Paper Dialog packets, fall back to chat prompts.
+  chat-fallback-for-bedrock: false
+
+# ── TIMEZONE & STREAKS ─────────────────────────────────────────────
+time:
+  zone: "America/New_York"
+  date-format: "dd.MM.yyyy"
+  datetime-format: "dd.MM.yyyy HH:mm"
+
+login-streak:
+  enabled: true
+  notify-on-join: true
+
+referrals:
+  enabled: true
+  # Set to > 0 to grant Aurels automatically when a new player runs /fw refer <player>
+  referrer-reward: 0.0
+  referee-reward: 0.0
+
+# ── ECONOMY ────────────────────────────────────────────────────────
+economy:
+  # ExcellentEconomy currency ID used for the main Vault-backed currency (coins / Aurel)
+  excellent-economy-main-currency: "coins"
+  # Track vanilla XP changes best-effort (PlayerExpChangeEvent + FriendlyWallet note actions)
+  track-vanilla-xp-events: true
+  # Tag TTL in seconds so forgotten API tags never attach to unrelated later changes
+  tag-ttl-seconds: 5
+
+# ── CURRENCIES ─────────────────────────────────────────────────────
+# Tier colours are matched directly to your specification:
+#   1    -> Green
+#   5    -> Blue
+#   10   -> Beige / Off-White
+#   20   -> Pink
+#   50   -> Red
+#   100  -> Cyan
+#   500  -> White with Black
+#   1000 -> Black Matte
+currencies:
+  coins:
+    enabled: true
+    default: true
+    symbol: "$"
+    name: "Aurel"
+    name-plural: "Aurels"
+    format: "%symbol%%amount%"
+    backend: VAULT
+    excellent-economy-id: "coins"
+    denominations: [1, 5, 10, 20, 50, 100, 500, 1000]
+    model-data-base: 100000
+    expiry-days: 0
+    daily-limit: 0
+    allowed-worlds: []
+    tax:
+      percent: 15.0
+      apply-on-withdraw: false
+      apply-on-deposit: true
+    tiers:
+      "1":
+        label: "Emerald Series"
+        title-color: "#38D39F"
+        accent-color: "#16A34A"
+        border-color: "#22C55E"
+        model-data-offset: 1
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+      "5":
+        label: "Sapphire Series"
+        title-color: "#3B82F6"
+        accent-color: "#1E90FF"
+        border-color: "#60A5FA"
+        model-data-offset: 5
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+      "10":
+        label: "Parchment Series"
+        title-color: "#F5EFE0"
+        accent-color: "#E7DEC8"
+        border-color: "#D6CBB3"
+        model-data-offset: 10
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+      "20":
+        label: "Rose Series"
+        title-color: "#F472B6"
+        accent-color: "#EC4899"
+        border-color: "#F9A8D4"
+        model-data-offset: 20
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+      "50":
+        label: "Crimson Series"
+        title-color: "#EF4444"
+        accent-color: "#DC2626"
+        border-color: "#F87171"
+        model-data-offset: 50
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+      "100":
+        label: "Cyan Series"
+        title-color: "#5CE1FF"
+        accent-color: "#06B6D4"
+        border-color: "#7DF9FF"
+        model-data-offset: 100
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+      "500":
+        label: "Ivory Obsidian"
+        title-color: "#FFFFFF"
+        accent-color: "#1E242B"
+        border-color: "#CBD5E1"
+        model-data-offset: 500
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+      "1000":
+        label: "Obsidian Matte"
+        title-color: "#3A414D"
+        accent-color: "#1E242B"
+        border-color: "#7DF9FF"
+        model-data-offset: 1000
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+    default-tier:
+      label: "Custom Note"
+      title-color: "#5CE1FF"
+      accent-color: "#1E90FF"
+      border-color: "#7DF9FF"
+      model-data-offset: 999
+      skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvODRiMzI3MTBjZWE1NjA4NTRlM2ZhYzE5MmYyMGE2MzNmNzI5YWZhMDJkZTRiMDc1ZmVmYjY4MGIzMDE2NThlMCJ9fX0="
+
+  points:
+    enabled: false
+    default: false
+    symbol: "GP"
+    name: "GamePoints"
+    name-plural: "GamePoints"
+    format: "%amount% %symbol%"
+    backend: PLAYERPOINTS
+    excellent-economy-id: ""
+    denominations: [1, 10, 50, 100]
+    model-data-base: 9000
+    expiry-days: 0
+    daily-limit: 0
+    allowed-worlds: []
+    tax:
+      percent: 0.0
+      apply-on-withdraw: false
+      apply-on-deposit: false
+    tiers: {}
+    default-tier:
+      label: "Standard"
+      title-color: "#5CE1FF"
+      accent-color: "#1E90FF"
+      border-color: "#A5F3FF"
+      model-data-offset: 0
+      skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjhiNDJmODZlZmE1ZjBmMzk2YTQwZDc3MzU0OTQxNDMzM2QxYzgwMjY5ZDA1ODBiYjg0YTY0YWI2Yjk2N2Q2ZSJ9fX0="
+
+  xp:
+    enabled: true
+    default: false
+    symbol: "XP"
+    name: "Experience"
+    name-plural: "Experience"
+    format: "%amount% %symbol%"
+    backend: XP
+    excellent-economy-id: ""
+    denominations: [1, 10, 30, 100]
+    model-data-base: 9500
+    expiry-days: 0
+    daily-limit: 0
+    allowed-worlds: []
+    tax:
+      percent: 0.0
+      apply-on-withdraw: false
+      apply-on-deposit: false
+    tiers:
+      "1":
+        label: "Spark"
+        title-color: "#86EFAC"
+        accent-color: "#22C55E"
+        border-color: "#4ADE80"
+        model-data-offset: 1
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjUzZDc3NDI0Y2NiMTFmNzQyOTMyNDg3NzEzZTJlNDFiNDgxZjkxZWQxMTg3NGZkZmM1NzZlNDJkNTU5YTg2NiJ9fX0="
+      "10":
+        label: "Charge"
+        title-color: "#4ADE80"
+        accent-color: "#10B981"
+        border-color: "#34D399"
+        model-data-offset: 10
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjUzZDc3NDI0Y2NiMTFmNzQyOTMyNDg3NzEzZTJlNDFiNDgxZjkxZWQxMTg3NGZkZmM1NzZlNDJkNTU5YTg2NiJ9fX0="
+      "30":
+        label: "Surge"
+        title-color: "#2DD4BF"
+        accent-color: "#0D9488"
+        border-color: "#5EEAD4"
+        model-data-offset: 30
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjUzZDc3NDI0Y2NiMTFmNzQyOTMyNDg3NzEzZTJlNDFiNDgxZjkxZWQxMTg3NGZkZmM1NzZlNDJkNTU5YTg2NiJ9fX0="
+      "100":
+        label: "Apex"
+        title-color: "#5CE1FF"
+        accent-color: "#06B6D4"
+        border-color: "#A5F3FF"
+        model-data-offset: 100
+        skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjUzZDc3NDI0Y2NiMTFmNzQyOTMyNDg3NzEzZTJlNDFiNDgxZjkxZWQxMTg3NGZkZmM1NzZlNDJkNTU5YTg2NiJ9fX0="
+    default-tier:
+      label: "Experience Note"
+      title-color: "#55FF99"
+      accent-color: "#10B981"
+      border-color: "#86EFAC"
+      model-data-offset: 999
+      skull-texture: "eyJ0ZXh0dXJlcyI6eyJTS0lOIjp7InVybCI6Imh0dHA6Ly90ZXh0dXJlcy5taW5lY3JhZnQubmV0L3RleHR1cmUvNjUzZDc3NDI0Y2NiMTFmNzQyOTMyNDg3NzEzZTJlNDFiNDgxZjkxZWQxMTg3NGZkZmM1NzZlNDJkNTU5YTg2NiJ9fX0="
+
+# ── NOTES ──────────────────────────────────────────────────────────
+notes:
+  type-label: "Note"
+  right-click-deposit: true
+  auto-split-notes: true
+  allow-splitting: true
+  glow-effect: true
+
+# ── NUMBER FORMAT ──────────────────────────────────────────────────
+number-format:
+  shorthand-input: true
+  shorthand-display: false
+  max-decimals: 2
+
+# ── LIMITS ─────────────────────────────────────────────────────────
+limits:
+  withdraw-cooldown-seconds: 0
+  deposit-cooldown-seconds: 0
+  max-held-value: 0
+  # Because every note has a unique ID (stack size 1), 36 prevents massive ground spills.
+  # Raise this up to 500 only if you want large auto-split withdrawals to drop excess notes.
+  max-notes-per-withdraw: 36
+
+# ── SOUNDS ─────────────────────────────────────────────────────────
+sounds:
+  enabled: true
+  withdraw: "ITEM_BOOK_PAGE_TURN"
+  deposit: "ENTITY_EXPERIENCE_ORB_PICKUP"
+  split: "ENTITY_ITEM_PICKUP"
+  expire: "ENTITY_ITEM_BREAK"
+  error: "ENTITY_VILLAGER_NO"
+  volume: 1.0
+  pitch: 1.0
+
+# ── SECURITY ───────────────────────────────────────────────────────
+# Auto-generated securely on first boot. NEVER reuse your old SmartWithdraw secret.
+security:
+  secret: ""

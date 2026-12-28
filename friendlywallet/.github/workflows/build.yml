@@ -1,0 +1,45 @@
+name: Build FriendlyWallet
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Plugin version (optional override)"
+        required: false
+        default: "1.0.0"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.12
+
+      - name: Build FriendlyWallet.jar
+        run: gradle clean build -PpluginVersion=${{ inputs.version || '1.0.0' }} --no-daemon
+
+      - name: Upload FriendlyWallet.jar artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: FriendlyWallet-jar
+          path: build/libs/FriendlyWallet.jar
+          if-no-files-found: error
+          retention-days: 30

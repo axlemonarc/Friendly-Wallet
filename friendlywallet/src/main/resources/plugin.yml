@@ -1,0 +1,49 @@
+name: FriendlyWallet
+version: ${version}
+main: com.friendlywallet.FriendlyWallet
+api-version: '1.21'
+authors: [FriendlyNewEra]
+description: Wallet, tiered single-use banknotes, economy ledger, profiles, login streaks, and referrals for Paper 1.21.11.
+
+softdepend:
+  - ExcellentEconomy
+  - Vault
+  - floodgate
+  - Geyser-Spigot
+  - PlaceholderAPI
+
+commands:
+  friendlywallet:
+    description: Open FriendlyWallet menu or manage wallet records
+    usage: /friendlywallet [withdraw|history|directory|profile|refer|staff|give|reload]
+    aliases:
+      - fw
+
+permissions:
+  friendlywallet.use:
+    description: Open FriendlyWallet menus and manage personal notes
+    default: true
+  friendlywallet.withdraw:
+    description: Withdraw balances into banknotes
+    default: true
+  friendlywallet.deposit:
+    description: Redeem banknotes into balances
+    default: true
+  friendlywallet.refer:
+    description: Use /fw refer <player>
+    default: true
+  friendlywallet.currency.coins:
+    description: Withdraw and redeem Aurel banknotes
+    default: true
+  friendlywallet.currency.xp:
+    description: Withdraw and redeem Experience banknotes
+    default: true
+  friendlywallet.staff:
+    description: View and search all players' transaction records
+    default: op
+  friendlywallet.admin.give:
+    description: Issue banknotes to players via /fw give
+    default: op
+  friendlywallet.admin.reload:
+    description: Reload FriendlyWallet configuration
+    default: op
