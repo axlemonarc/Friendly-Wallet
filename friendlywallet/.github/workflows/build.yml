@@ -2,9 +2,9 @@ name: Build FriendlyWallet
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, master ]
   pull_request:
-    branches: [ main ]
+    branches: [ main, master ]
   workflow_dispatch:
     inputs:
       version:
@@ -26,15 +26,17 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '21'
 
-      - name: Set up Gradle
+      - name: Set up Gradle 9.0.0
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.12
+          gradle-version: '9.0.0'
 
       - name: Build FriendlyWallet.jar
-        run: gradle clean build -PpluginVersion=${{ inputs.version || '1.0.0' }} --no-daemon
+        env:
+          PLUGIN_VERSION: ${{ inputs.version || '1.0.0' }}
+        run: gradle clean build -PpluginVersion="$PLUGIN_VERSION" --no-daemon
 
       - name: Upload FriendlyWallet.jar artifact
         uses: actions/upload-artifact@v4
