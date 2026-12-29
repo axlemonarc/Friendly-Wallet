@@ -22,11 +22,16 @@ public final class ProfileMenu {
     }
 
     public static void openBalances(Player viewer, String targetUuid) {
+        openBalances(viewer, targetUuid, MenuHolder.Screen.HOME);
+    }
+
+    public static void openBalances(Player viewer, String targetUuid, MenuHolder.Screen returnScreen) {
         FriendlyWallet plugin = FriendlyWallet.getInstance();
         plugin.getDatabase().fetchProfileAsync(targetUuid).thenAccept(profile ->
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!viewer.isOnline() || profile == null) return;
                     MenuHolder holder = new MenuHolder(MenuHolder.Screen.PROFILE_BALANCES)
+                            .returnScreen(returnScreen)
                             .targetUuid(profile.uuid()).targetName(profile.name());
                     Inventory inv = Bukkit.createInventory(holder, 54, MenuTheme.menuTitle(viewer, "profile"));
                     holder.setInventory(inv);
@@ -80,11 +85,16 @@ public final class ProfileMenu {
     }
 
     public static void openStats(Player viewer, String targetUuid) {
+        openStats(viewer, targetUuid, MenuHolder.Screen.HOME);
+    }
+
+    public static void openStats(Player viewer, String targetUuid, MenuHolder.Screen returnScreen) {
         FriendlyWallet plugin = FriendlyWallet.getInstance();
         plugin.getDatabase().fetchProfileAsync(targetUuid).thenAccept(profile ->
                 Bukkit.getScheduler().runTask(plugin, () -> {
                     if (!viewer.isOnline() || profile == null) return;
                     MenuHolder holder = new MenuHolder(MenuHolder.Screen.PROFILE_STATS)
+                            .returnScreen(returnScreen)
                             .targetUuid(profile.uuid()).targetName(profile.name());
                     Inventory inv = Bukkit.createInventory(holder, 54, MenuTheme.menuTitle(viewer, "stats"));
                     holder.setInventory(inv);

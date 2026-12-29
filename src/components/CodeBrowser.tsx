@@ -44,7 +44,7 @@ export function CodeBrowser() {
             Includes <span className="font-mono text-[#7DF9FF]">.github/workflows/build.yml</span> with{' '}
             <span className="font-mono text-white">workflow_dispatch</span> — upload, click{' '}
             <strong className="text-white">Actions → Run workflow</strong>, and download{' '}
-            <span className="font-mono text-[#55FF88]">FriendlyWallet-1.1.0.jar</span>.
+            <span className="font-mono text-[#55FF88]">FriendlyWallet-1.1.1.jar</span>.
           </p>
         </div>
         <button

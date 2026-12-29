@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.friendlywallet"
-version = (findProperty("pluginVersion") as String?) ?: "1.1.0"
+version = (findProperty("pluginVersion") as String?) ?: "1.1.1"
 
 repositories {
     mavenCentral()

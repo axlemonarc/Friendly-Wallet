@@ -3,15 +3,38 @@ import { Check, Copy } from 'lucide-react';
 import { API_FILE_CONTENT, PRIMESELLER_BRIDGE_CONTENT } from '../lib/projectFiles';
 import { TEST_STEPS } from '../lib/sampleData';
 
-const PROMPT_EXAMPLE = `// Paste this into your other plugin update prompts:
+const PROMPT_EXAMPLE = `// Paste this into your update prompts for FriendlyCore, LandClaims, Friends, or Contracts:
+// Add softdepend: [FriendlyWallet] to plugin.yml and guard calls if FriendlyWallet isn't loaded.
 import com.friendlywallet.api.FriendlyWalletAPI;
 
-FriendlyWalletAPI.tag(player.getUniqueId(), "PrimeSeller", "Sold " + amount + "x " + material.name());
+// 1) FriendlyCore (shop / utility rewards / fees)
+FriendlyWalletAPI.tag(player.getUniqueId(), "FriendlyCore", "Core reward: " + rewardName);
 try {
-    // existing Vault or ExcellentEconomy deposit/withdraw call here
+    economy.depositPlayer(player, amount);
+} finally {
+    FriendlyWalletAPI.clearTag(player.getUniqueId());
+}
+
+// 2) LandClaims (buying / refunding claim blocks)
+FriendlyWalletAPI.tag(player.getUniqueId(), "LandClaims", "Bought " + blocks + " claim blocks");
+try {
+    economy.withdrawPlayer(player, cost);
+} finally {
+    FriendlyWalletAPI.clearTag(player.getUniqueId());
+}
+
+// 3) Friends (referral rewards)
+FriendlyWalletAPI.tag(player.getUniqueId(), "Friends", "Referral bonus: " + invitedName);
+try {
+    economy.depositPlayer(player, bonus);
+} finally {
+    FriendlyWalletAPI.clearTag(player.getUniqueId());
+}
+
+// 4) Contracts (contract & mission payouts)
+FriendlyWalletAPI.tag(player.getUniqueId(), "Contracts", "Completed " + type + ": " + title);
+try {
     economy.depositPlayer(player, payout);
-    // optional profile stats:
-    FriendlyWalletAPI.recordSale(player.getUniqueId(), material.name(), amount, payout);
 } finally {
     FriendlyWalletAPI.clearTag(player.getUniqueId());
 }`;
@@ -34,7 +57,7 @@ function CopyBlock({ title, code }: { title: string; code: string }) {
           {copied ? 'Copied' : 'Copy'}
         </button>
       </div>
-      <pre className="max-h-80 overflow-auto p-4 font-mono text-xs leading-relaxed text-[#D8E6F5]">
+      <pre className="max-h-96 overflow-auto p-4 font-mono text-xs leading-relaxed text-[#D8E6F5]">
         <code>{code}</code>
       </pre>
     </div>
@@ -45,14 +68,17 @@ export function ApiAndTestingView() {
   return (
     <div className="space-y-8">
       <div className="rounded-xl border border-[#5CE1FF]/30 bg-[#0C1D2E]/80 p-4 text-sm text-[#D8EFFE]">
-        <strong className="text-[#7DF9FF]">FriendlyWallet 1.1.0 includes built-in Sell Shop &amp; Daily Rewards:</strong> You no longer need external PrimeSeller to sell ores/drops—prices live in editable <span className="font-mono text-[#7DF9FF]">sell.yml</span> (defaults are balanced since your Turn 1 PrimeSeller list wasn&apos;t preserved). Below is the exact <span className="font-mono">FriendlyWalletAPI.java</span> (<span className="font-mono">tag()</span> / <span className="font-mono">clearTag()</span>) for your other plugins, plus the optional PrimeSeller bridge if you ever want it.
+        <strong className="text-[#7DF9FF]">FriendlyWallet 1.1.1 API &amp; Plugin Prompts:</strong> Your built-in ore shop uses your exact 10 ores from <span className="font-mono text-[#7DF9FF]">sell.yml</span> (no mob drops). Below are copy-paste <span className="font-mono">tag()</span> / <span className="font-mono">clearTag()</span> snippets ready for <strong>FriendlyCore</strong>, <strong>LandClaims</strong>, <strong>Friends</strong>, and <strong>Contracts</strong>, plus the exact <span className="font-mono">FriendlyWalletAPI.java</span> file.
       </div>
 
-      <CopyBlock title="Prompt snippet: tag() & clearTag()" code={PROMPT_EXAMPLE} />
+      <CopyBlock
+        title="Ready-to-paste snippets: FriendlyCore · LandClaims · Friends · Contracts"
+        code={PROMPT_EXAMPLE}
+      />
       <CopyBlock title="FriendlyWalletAPI.java (exact plugin file)" code={API_FILE_CONTENT} />
 
       <CopyBlock
-        title="PrimeSeller-Fork drop-in bridge (zero hard dependency)"
+        title="Optional PrimeSeller-Fork drop-in bridge (zero hard dependency)"
         code={PRIMESELLER_BRIDGE_CONTENT}
       />
 

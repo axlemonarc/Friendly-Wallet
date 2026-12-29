@@ -20,6 +20,7 @@ public final class MenuHolder implements InventoryHolder {
 
     private Inventory inventory;
     private final Screen screen;
+    private Screen returnScreen;
     private String currencyId;
     private String targetUuid;
     private String targetName;
@@ -39,6 +40,8 @@ public final class MenuHolder implements InventoryHolder {
 
     public void setInventory(Inventory inventory) { this.inventory = inventory; }
     public Screen screen() { return screen; }
+    public Screen returnScreen() { return returnScreen; }
+    public MenuHolder returnScreen(Screen returnScreen) { this.returnScreen = returnScreen; return this; }
     public String currencyId() { return currencyId; }
     public MenuHolder currencyId(String currencyId) { this.currencyId = currencyId; return this; }
     public String targetUuid() { return targetUuid; }

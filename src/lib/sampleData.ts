@@ -313,35 +313,23 @@ export interface SampleTx {
 export interface SellShopItem {
   id: string;
   name: string;
-  category: 'ores' | 'drops';
+  category: 'ores';
   unitPrice: number;
   owned: number;
   countsAsOre: boolean;
 }
 
 export const SELL_ITEMS: SellShopItem[] = [
-  { id: 'DIAMOND', name: 'Diamond', category: 'ores', unitPrice: 40, owned: 16, countsAsOre: true },
-  { id: 'EMERALD', name: 'Emerald', category: 'ores', unitPrice: 28, owned: 12, countsAsOre: true },
-  { id: 'NETHERITE_SCRAP', name: 'Netherite Scrap', category: 'ores', unitPrice: 85, owned: 2, countsAsOre: true },
-  { id: 'GOLD_INGOT', name: 'Gold Ingot', category: 'ores', unitPrice: 14, owned: 32, countsAsOre: true },
-  { id: 'IRON_INGOT', name: 'Iron Ingot', category: 'ores', unitPrice: 8, owned: 64, countsAsOre: true },
-  { id: 'COPPER_INGOT', name: 'Copper Ingot', category: 'ores', unitPrice: 3, owned: 48, countsAsOre: true },
-  { id: 'LAPIS_LAZULI', name: 'Lapis Lazuli', category: 'ores', unitPrice: 4, owned: 20, countsAsOre: true },
-  { id: 'REDSTONE', name: 'Redstone', category: 'ores', unitPrice: 3, owned: 64, countsAsOre: true },
   { id: 'COAL', name: 'Coal', category: 'ores', unitPrice: 2, owned: 36, countsAsOre: true },
-  { id: 'QUARTZ', name: 'Nether Quartz', category: 'ores', unitPrice: 4, owned: 18, countsAsOre: true },
-  { id: 'AMETHYST_SHARD', name: 'Amethyst Shard', category: 'ores', unitPrice: 6, owned: 0, countsAsOre: true },
-  { id: 'RAW_GOLD', name: 'Raw Gold', category: 'ores', unitPrice: 12, owned: 10, countsAsOre: true },
-  { id: 'RAW_IRON', name: 'Raw Iron', category: 'ores', unitPrice: 6, owned: 14, countsAsOre: true },
-  { id: 'ANCIENT_DEBRIS', name: 'Ancient Debris', category: 'ores', unitPrice: 90, owned: 1, countsAsOre: true },
-  { id: 'ROTTEN_FLESH', name: 'Rotten Flesh', category: 'drops', unitPrice: 1.5, owned: 42, countsAsOre: false },
-  { id: 'BONE', name: 'Bone', category: 'drops', unitPrice: 2, owned: 24, countsAsOre: false },
-  { id: 'STRING', name: 'String', category: 'drops', unitPrice: 2, owned: 19, countsAsOre: false },
-  { id: 'GUNPOWDER', name: 'Gunpowder', category: 'drops', unitPrice: 5, owned: 16, countsAsOre: false },
-  { id: 'ENDER_PEARL', name: 'Ender Pearl', category: 'drops', unitPrice: 12, owned: 8, countsAsOre: false },
-  { id: 'BLAZE_ROD', name: 'Blaze Rod', category: 'drops', unitPrice: 15, owned: 4, countsAsOre: false },
-  { id: 'GHAST_TEAR', name: 'Ghast Tear', category: 'drops', unitPrice: 30, owned: 1, countsAsOre: false },
-  { id: 'SLIME_BALL', name: 'Slime Ball', category: 'drops', unitPrice: 6, owned: 12, countsAsOre: false },
+  { id: 'RAW_IRON', name: 'Raw Iron', category: 'ores', unitPrice: 5, owned: 14, countsAsOre: true },
+  { id: 'IRON_INGOT', name: 'Iron Ingot', category: 'ores', unitPrice: 5, owned: 64, countsAsOre: true },
+  { id: 'RAW_GOLD', name: 'Raw Gold', category: 'ores', unitPrice: 8, owned: 10, countsAsOre: true },
+  { id: 'GOLD_INGOT', name: 'Gold Ingot', category: 'ores', unitPrice: 8, owned: 32, countsAsOre: true },
+  { id: 'COPPER_INGOT', name: 'Copper Ingot', category: 'ores', unitPrice: 2, owned: 48, countsAsOre: true },
+  { id: 'REDSTONE', name: 'Redstone', category: 'ores', unitPrice: 3, owned: 64, countsAsOre: true },
+  { id: 'LAPIS_LAZULI', name: 'Lapis Lazuli', category: 'ores', unitPrice: 2, owned: 20, countsAsOre: true },
+  { id: 'DIAMOND', name: 'Diamond', category: 'ores', unitPrice: 40, owned: 16, countsAsOre: true },
+  { id: 'EMERALD', name: 'Emerald', category: 'ores', unitPrice: 1, owned: 12, countsAsOre: true },
 ];
 
 export const DAILY_REWARDS = [
@@ -445,7 +433,7 @@ export const TEST_STEPS = [
   {
     title: '1. Startup & ExcellentEconomy 2.8.0 Hook',
     detail:
-      'Place FriendlyWallet-1.1.0.jar beside Paper 1.21.11, ExcellentEconomy 2.8.0, Vault, and optional Floodgate. Confirm console logs "Hooked ExcellentEconomy balance event", generates plugins/FriendlyWallet/sell.yml, and keeps your existing config/DB folder.',
+      'Place FriendlyWallet-1.1.1.jar beside Paper 1.21.11, ExcellentEconomy 2.8.0, Vault, and optional Floodgate. Confirm console logs "Hooked ExcellentEconomy balance event", generates plugins/FriendlyWallet/sell.yml, and keeps your existing config/DB folder.',
   },
   {
     title: '2. Stackable Banknotes & Tier Colours (Up to 64)',
@@ -458,19 +446,19 @@ export const TEST_STEPS = [
       'Right-click a stack to redeem 1 note, Shift + Right-Click to redeem the full stack in a single 15% taxed transaction (e.g. 5×$100 → +$425, -$75 tax), and Sneak + Left-Click to split 1 note off the stack.',
   },
   {
-    title: '4. Built-In Sell Shop (/fw sell [hand|all])',
+    title: '4. Built-In Ore Sell Shop (/fw sell [hand|all])',
     detail:
-      'Open Sell Shop from Home (slot 22) or run /fw sell. Confirm selling plain ores/drops pays Aurels, skips banknotes and custom-named/enchanted items, updates ores sold & biggest sale on your profile, and logs one ledger entry.',
+      'Open Sell Shop from Home (slot 22) or run /fw sell. Confirm only your 10 ores appear in a 5×2 grid with exact prices (Diamond $40, Gold $8, Iron $5, Redstone $3, Coal/Copper/Lapis $2, Emerald $1) and no mob drops.',
   },
   {
-    title: '5. Daily Rewards (/fw daily) & 30-Day Bonus',
+    title: '5. Daily Rewards (/friendlywallet daily or /fw daily)',
     detail:
-      'Open Daily Rewards (slot 24) and claim today’s reward. Confirm Aurels and XP deposit directly at 0% tax, the button locks until midnight reset, and claiming twice in the same day is blocked atomically in SQLite.',
+      'Confirm the join popup mentions both /friendlywallet daily and /fw daily. Claim today’s reward and verify Aurels and XP deposit directly at 0% tax, locking until midnight reset.',
   },
   {
-    title: '6. Symmetric Menus & Earned/Spent Accuracy',
+    title: '6. Symmetric Menus & Smart Back Navigation',
     detail:
-      'Check Home as both op and regular player: the 3×2 grid (20,22,24 / 29,31,33) stays centered with zero gap, and Staff Records sits cleanly at slot 53. Verify withdrawing/redeeming notes does not inflate total earned/spent (tax still counts as spent).',
+      'Open My Profile from Home → click Back → confirm it returns to Home (not Directory). Open another player from Directory → click Back → confirm it returns to Directory. Check Staff Records stays tucked in slot 53.',
   },
   {
     title: '7. Bedrock (Geyser + Floodgate) & Small Caps Prefix',

@@ -63,7 +63,7 @@ public final class PlayerLifecycleListener implements Listener {
                     if (!plugin.getDailyRewardManager().statusOf(profile).claimedToday()) {
                         Bukkit.getScheduler().runTask(plugin, () -> {
                             if (p.isOnline()) {
-                                TextUtil.send(p, "Your daily reward is ready! Open /fw daily to claim it.", "#55FF88");
+                                TextUtil.send(p, "Your daily reward is ready! Run /friendlywallet daily (or /fw daily) to claim it.", "#55FF88");
                             }
                         });
                     }

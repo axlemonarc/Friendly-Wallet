@@ -47,7 +47,7 @@ export default function App() {
                 FRIENDLY: NEW ERA
               </h1>
               <p className="mt-1 text-xs text-[#A5F3FF]">
-                FriendlyWallet 1.1.0 · Paper 1.21.11 · ExcellentEconomy 2.8.0 · {PROJECT_FILES.length} files ready
+                FriendlyWallet 1.1.1 · Paper 1.21.11 · ExcellentEconomy 2.8.0 · {PROJECT_FILES.length} files ready
               </p>
             </div>
           </div>

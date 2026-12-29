@@ -2,46 +2,23 @@
 #                 FRIENDLY: NEW ERA
 #              FRIENDLYWALLET SELL SHOP
 # ==========================================================
-# Replaces external ore-selling plugins directly inside FriendlyWallet.
+# Built-in ore shop replacing external PrimeSeller.
 # Prices are per 1 item in Aurels (coins). Edit freely and run /fw reload.
 
 categories:
   ores:
-    display-name: "Ores & Minerals"
+    display-name: "Ores"
     icon: "DIAMOND"
     color: "#5CE1FF"
     counts-as-ore: true
     items:
       COAL: 2.0
-      RAW_COPPER: 2.5
-      COPPER_INGOT: 4.0
-      RAW_IRON: 6.0
-      IRON_INGOT: 9.0
-      RAW_GOLD: 10.0
-      GOLD_INGOT: 14.0
+      RAW_IRON: 5.0
+      IRON_INGOT: 5.0
+      RAW_GOLD: 8.0
+      GOLD_INGOT: 8.0
+      COPPER_INGOT: 2.0
       REDSTONE: 3.0
-      LAPIS_LAZULI: 4.0
-      EMERALD: 25.0
+      LAPIS_LAZULI: 2.0
       DIAMOND: 40.0
-      QUARTZ: 5.0
-      NETHERITE_SCRAP: 90.0
-      NETHERITE_INGOT: 380.0
-
-  drops:
-    display-name: "Mob & Farm Drops"
-    icon: "ENDER_PEARL"
-    color: "#55FF99"
-    counts-as-ore: false
-    items:
-      ROTTEN_FLESH: 1.0
-      BONE: 2.0
-      STRING: 2.0
-      GUNPOWDER: 4.5
-      SPIDER_EYE: 3.0
-      SLIME_BALL: 6.0
-      ENDER_PEARL: 12.0
-      BLAZE_ROD: 18.0
-      WHEAT: 1.5
-      SUGAR_CANE: 1.5
-      CARROT: 1.0
-      POTATO: 1.0
+      EMERALD: 1.0

@@ -14,7 +14,6 @@ import {
   Gift,
   MapPin,
   Pickaxe,
-  Repeat,
   Search,
   Shield,
   Sparkles,
@@ -81,7 +80,7 @@ interface SlotDef {
 export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
   const [screen, setScreen] = useState<Screen>('HOME');
   const [currency, setCurrency] = useState<'coins' | 'xp'>('coins');
-  const [sellCategory, setSellCategory] = useState<'ores' | 'drops'>('ores');
+  const [profileReturnScreen, setProfileReturnScreen] = useState<'HOME' | 'DIRECTORY'>('HOME');
   const [sellInventory, setSellInventory] = useState<SellShopItem[]>(SELL_ITEMS);
   const [selectedUuid, setSelectedUuid] = useState<string>('a01');
   const [historyFilter, setHistoryFilter] = useState<'all' | 'coins' | 'xp'>('all');
@@ -138,12 +137,11 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
     const targets = sellInventory.filter((item) => {
       if (item.owned <= 0) return false;
       if (onlyId) return item.id === onlyId;
-      if (handOnly) return item.category === sellCategory;
       return true;
     });
     const chosen = handOnly ? targets.slice(0, 1) : targets;
     if (chosen.length === 0) {
-      notify(onlyId ? 'None of that item left in your inventory.' : 'No sellable ores or drops left in inventory.');
+      notify(onlyId ? 'None of that ore left in your inventory.' : 'No sellable ores left in inventory.');
       return;
     }
     const summary = calculateSellPayout(
@@ -181,7 +179,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
   const goBack = () => {
     if (screen === 'WITHDRAW_DETAIL') setScreen('WITHDRAW_SELECT');
     else if (screen === 'PROFILE_STATS') setScreen('PROFILE_BALANCES');
-    else if (screen === 'PROFILE_BALANCES') setScreen('DIRECTORY');
+    else if (screen === 'PROFILE_BALANCES') setScreen(profileReturnScreen);
     else setScreen('HOME');
   };
 
@@ -259,6 +257,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       ],
       onClick: () => {
         setSelectedUuid('a01');
+        setProfileReturnScreen('HOME');
         setScreen('PROFILE_BALANCES');
       },
       ariaLabel: 'My player head and balances',
@@ -286,7 +285,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       border: '#55FF88',
       icon: <Store className="h-4 w-4 text-[#55FF88]" />,
       lore: [
-        { text: 'Sell ores & drops right here', color: '#B0BEC5', plain: true },
+        { text: 'Sell your 10 configured ores', color: '#B0BEC5', plain: true },
         { text: 'Updates sales stats & ledger', color: '#A5F3FF', plain: true },
       ],
       onClick: () => setScreen('SELL'),
@@ -334,6 +333,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       ],
       onClick: () => {
         setSelectedUuid('a01');
+        setProfileReturnScreen('HOME');
         setScreen('PROFILE_BALANCES');
       },
       ariaLabel: 'Open My Profile',
@@ -506,8 +506,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       ariaLabel: 'Redeem sample banknote stack',
     });
   } else if (screen === 'SELL') {
-    const visibleItems = sellInventory.filter((i) => i.category === sellCategory);
-    const sellSlots = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34];
+    const sellSlots = [11, 12, 13, 14, 15, 20, 21, 22, 23, 24];
 
     slotMap.set(3, {
       slot: 3,
@@ -524,17 +523,17 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
     });
     slotMap.set(4, {
       slot: 4,
-      label: sellCategory === 'ores' ? 'ores' : 'drops',
-      accent: sellCategory === 'ores' ? '#7DF9FF' : '#A5F3FF',
+      label: 'ores',
+      accent: '#7DF9FF',
       bg: '#122234',
-      border: sellCategory === 'ores' ? '#7DF9FF' : '#A5F3FF',
+      border: '#7DF9FF',
       icon: <Pickaxe className="h-4 w-4 text-[#7DF9FF]" />,
       lore: [
-        { text: sellCategory === 'ores' ? 'Ores & Minerals' : 'Mob Drops', color: '#FFFFFF', bold: true },
-        { text: 'Plain items only (skips notes & tools)', color: '#B0BEC5', plain: true },
-        { text: 'Click any item to sell all', color: '#7DF9FF' },
+        { text: 'Ores', color: '#FFFFFF', bold: true },
+        { text: 'Plain ores only (skips notes & tools)', color: '#B0BEC5', plain: true },
+        { text: 'Click any ore to sell all', color: '#7DF9FF' },
       ],
-      ariaLabel: 'Sell Shop category',
+      ariaLabel: 'Sell Shop ores',
     });
     slotMap.set(5, {
       slot: 5,
@@ -551,7 +550,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       ariaLabel: 'Sell hand stack',
     });
 
-    visibleItems.forEach((item, idx) => {
+    sellInventory.forEach((item, idx) => {
       const slot = sellSlots[idx];
       if (slot === undefined) return;
       const payout = Math.round(item.owned * item.unitPrice * 100) / 100;
@@ -576,36 +575,19 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       });
     });
 
-    slotMap.set(39, {
-      slot: 39,
+    slotMap.set(40, {
+      slot: 40,
       label: 'sell all',
       accent: '#55FF88',
       bg: '#0E2B1E',
       border: '#55FF88',
       icon: <Sparkles className="h-4 w-4 text-[#55FF88]" />,
       lore: [
-        { text: 'Sells every sellable ore & drop', color: '#B0BEC5', plain: true },
+        { text: 'Sells every sellable ore', color: '#B0BEC5', plain: true },
         { text: 'in your inventory at once', color: '#B0BEC5', plain: true },
       ],
       onClick: () => executeSale(),
-      ariaLabel: 'Sell all sellable items',
-    });
-    slotMap.set(41, {
-      slot: 41,
-      label: sellCategory === 'ores' ? 'drops →' : 'ores →',
-      accent: '#7DF9FF',
-      bg: '#10283D',
-      border: '#7DF9FF',
-      icon: <Repeat className="h-4 w-4 text-[#7DF9FF]" />,
-      lore: [
-        {
-          text: `Switch to ${sellCategory === 'ores' ? 'Mob Drops' : 'Ores & Minerals'}`,
-          color: '#FFFFFF',
-          plain: true,
-        },
-      ],
-      onClick: () => setSellCategory((c) => (c === 'ores' ? 'drops' : 'ores')),
-      ariaLabel: 'Switch sell category',
+      ariaLabel: 'Sell all sellable ores',
     });
   } else if (screen === 'DAILY') {
     const cycleDay = ((streak - 1) % 7) + 1;
@@ -778,6 +760,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
         ],
         onClick: () => {
           setSelectedUuid(p.uuid);
+          setProfileReturnScreen('DIRECTORY');
           setScreen('PROFILE_BALANCES');
         },
         ariaLabel: `Open profile for ${p.name}`,

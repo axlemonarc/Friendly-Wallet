@@ -70,7 +70,7 @@ public final class MenuListener implements Listener {
                     }));
             case "OPEN_HISTORY" -> HistoryMenu.open(player, "all", null, null, 0);
             case "OPEN_DIRECTORY" -> DirectoryMenu.open(player, null, 0);
-            case "OPEN_MY_PROFILE" -> ProfileMenu.openBalances(player, player.getUniqueId().toString());
+            case "OPEN_MY_PROFILE" -> ProfileMenu.openBalances(player, player.getUniqueId().toString(), MenuHolder.Screen.HOME);
             case "OPEN_STAFF" -> StaffMenu.open(player, null, null, null, 0);
             case "REDEEM_ALL" -> NoteListener.redeemAllInInventory(plugin, player);
             case "CYCLE_CURRENCY" -> {
@@ -90,11 +90,11 @@ public final class MenuListener implements Listener {
                     player, "search staff records", "Player name, source, reason, or legacy note ID (blank = all).",
                     "search query", holder.searchQuery(), 48,
                     query -> StaffMenu.open(player, query, holder.fromEpoch(), holder.toEpoch(), 0));
-            default -> handlePrefixed(player, action);
+            default -> handlePrefixed(player, holder, action);
         }
     }
 
-    private void handlePrefixed(Player player, String action) {
+    private void handlePrefixed(Player player, MenuHolder holder, String action) {
         if (action.startsWith("WITHDRAW_CUR:")) {
             String cid = action.substring("WITHDRAW_CUR:".length());
             plugin.getCurrencyManager().get(cid).ifPresent(c -> WithdrawMenu.openDetail(player, c));
@@ -145,9 +145,11 @@ public final class MenuListener implements Listener {
                 SellMenu.open(player, parts[2]);
             }
         } else if (action.startsWith("OPEN_PROFILE:")) {
-            ProfileMenu.openBalances(player, action.substring("OPEN_PROFILE:".length()));
+            MenuHolder.Screen origin = holder.screen() == MenuHolder.Screen.DIRECTORY
+                    ? MenuHolder.Screen.DIRECTORY : MenuHolder.Screen.HOME;
+            ProfileMenu.openBalances(player, action.substring("OPEN_PROFILE:".length()), origin);
         } else if (action.startsWith("PROFILE_STATS:")) {
-            ProfileMenu.openStats(player, action.substring("PROFILE_STATS:".length()));
+            ProfileMenu.openStats(player, action.substring("PROFILE_STATS:".length()), holder.returnScreen());
         } else if (action.startsWith("STAFF_SEARCH_USER:")) {
             StaffMenu.open(player, action.substring("STAFF_SEARCH_USER:".length()), null, null, 0);
         }
@@ -156,8 +158,14 @@ public final class MenuListener implements Listener {
     private void handleBack(Player player, MenuHolder holder) {
         switch (holder.screen()) {
             case WITHDRAW_DETAIL -> WithdrawMenu.openCurrencySelect(player);
-            case PROFILE_STATS -> ProfileMenu.openBalances(player, holder.targetUuid());
-            case PROFILE_BALANCES -> DirectoryMenu.open(player, null, 0);
+            case PROFILE_STATS -> ProfileMenu.openBalances(player, holder.targetUuid(), holder.returnScreen());
+            case PROFILE_BALANCES -> {
+                if (holder.returnScreen() == MenuHolder.Screen.DIRECTORY) {
+                    DirectoryMenu.open(player, null, 0);
+                } else {
+                    HomeMenu.open(player);
+                }
+            }
             default -> HomeMenu.open(player);
         }
     }
