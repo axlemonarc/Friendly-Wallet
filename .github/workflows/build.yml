@@ -10,7 +10,7 @@ on:
       version:
         description: "Plugin version (optional override)"
         required: false
-        default: "1.0.0"
+        default: "1.1.0"
 
 jobs:
   build:
@@ -53,16 +53,16 @@ jobs:
             fi
           fi
 
-      - name: Build FriendlyWallet.jar
+      - name: Build FriendlyWallet-1.1.0.jar
         working-directory: ${{ steps.find-root.outputs.dir }}
         env:
-          PLUGIN_VERSION: ${{ inputs.version || '1.0.0' }}
+          PLUGIN_VERSION: ${{ inputs.version || '1.1.0' }}
         run: gradle clean build -PpluginVersion="$PLUGIN_VERSION" --no-daemon
 
-      - name: Upload FriendlyWallet.jar artifact
+      - name: Upload FriendlyWallet jar artifact
         uses: actions/upload-artifact@v4
         with:
           name: FriendlyWallet-jar
-          path: ${{ steps.find-root.outputs.dir }}/build/libs/FriendlyWallet.jar
+          path: ${{ steps.find-root.outputs.dir }}/build/libs/FriendlyWallet-*.jar
           if-no-files-found: error
           retention-days: 30
