@@ -7,6 +7,7 @@ import com.friendlywallet.currency.CurrencyManager;
 import com.friendlywallet.currency.DenominationCalculator;
 import com.friendlywallet.currency.NoteFactory;
 import com.friendlywallet.currency.NoteValidator;
+import com.friendlywallet.daily.DailyRewardManager;
 import com.friendlywallet.dialog.DialogManager;
 import com.friendlywallet.economy.EconomyBridge;
 import com.friendlywallet.economy.EconomyEventBridge;
@@ -14,6 +15,7 @@ import com.friendlywallet.economy.TagRegistry;
 import com.friendlywallet.listener.MenuListener;
 import com.friendlywallet.listener.NoteListener;
 import com.friendlywallet.listener.PlayerLifecycleListener;
+import com.friendlywallet.sell.SellManager;
 import com.friendlywallet.storage.SqliteDatabase;
 import com.friendlywallet.util.ExperienceUtil;
 import com.friendlywallet.util.TextUtil;
@@ -25,8 +27,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.sql.SQLException;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 public final class FriendlyWallet extends JavaPlugin {
@@ -41,6 +42,8 @@ public final class FriendlyWallet extends JavaPlugin {
     private EconomyBridge economyBridge;
     private EconomyEventBridge eventBridge;
     private DialogManager dialogManager;
+    private SellManager sellManager;
+    private DailyRewardManager dailyRewardManager;
     private PlayerLifecycleListener lifecycleListener;
 
     @Override
@@ -67,6 +70,10 @@ public final class FriendlyWallet extends JavaPlugin {
         economyBridge = new EconomyBridge(this);
         eventBridge = new EconomyEventBridge(this);
         dialogManager = new DialogManager(this);
+        sellManager = new SellManager(this);
+        sellManager.load();
+        dailyRewardManager = new DailyRewardManager(this);
+        dailyRewardManager.load();
         lifecycleListener = new PlayerLifecycleListener(this);
 
         eventBridge.register();
@@ -128,30 +135,30 @@ public final class FriendlyWallet extends JavaPlugin {
             return false;
         }
 
-        List<Integer> values = new ArrayList<>();
+        Map<Integer, Integer> breakdown = new LinkedHashMap<>();
+        int totalNotes;
         if (autoSplit) {
-            Map<Integer, Integer> breakdown = DenominationCalculator.calculate(amount, currency.denominations());
-            int totalNotes = DenominationCalculator.totalNoteCount(breakdown);
-            int maxNotes = getConfig().getInt("limits.max-notes-per-withdraw", 36);
+            breakdown.putAll(DenominationCalculator.calculate(amount, currency.denominations()));
+            totalNotes = DenominationCalculator.totalNoteCount(breakdown);
+            int maxNotes = getConfig().getInt("limits.max-notes-per-withdraw", 512);
             if (maxNotes > 0 && totalNotes > maxNotes) {
                 TextUtil.send(player, "That withdrawal creates " + totalNotes
-                        + " unique notes (limit " + maxNotes + "). Withdraw a smaller amount.", "#FF6B6B");
+                        + " notes (limit " + maxNotes + "). Withdraw a smaller amount.", "#FF6B6B");
                 return false;
             }
-            for (Map.Entry<Integer, Integer> e : breakdown.entrySet()) {
-                for (int i = 0; i < e.getValue(); i++) values.add(e.getKey());
-            }
         } else {
-            values.add(amount);
+            breakdown.put(amount, 1);
+            totalNotes = 1;
         }
 
         double before = economyBridge.getBalance(player, currency);
-        String reason = "Withdrew " + values.size() + (values.size() == 1 ? " note" : " notes")
+        String reason = "Withdrew " + totalNotes + (totalNotes == 1 ? " note" : " notes")
                 + " (" + currency.format(amount) + ")";
 
         tagRegistry.tag(player.getUniqueId(), "FriendlyWallet", reason, Map.of(
                 "tax_amount", String.valueOf(tax),
-                "note_count", String.valueOf(values.size())
+                "note_count", String.valueOf(totalNotes),
+                "internal_transfer", "true"
         ));
         boolean withdrawn;
         try {
@@ -167,14 +174,16 @@ public final class FriendlyWallet extends JavaPlugin {
             return false;
         }
 
-        String firstNoteId = "";
-        for (int v : values) {
-            ItemStack note = noteFactory.createNote(player, currency, v, player.getName());
-            if (firstNoteId.isEmpty()) {
-                firstNoteId = noteValidator.validate(note).map(n -> n.noteId()).orElse("");
+        for (Map.Entry<Integer, Integer> entry : breakdown.entrySet()) {
+            int denom = entry.getKey();
+            int remaining = entry.getValue();
+            while (remaining > 0) {
+                int stackSize = Math.min(64, remaining);
+                ItemStack note = noteFactory.createNote(player, currency, denom, stackSize);
+                Map<Integer, ItemStack> overflow = player.getInventory().addItem(note);
+                overflow.values().forEach(s -> player.getWorld().dropItemNaturally(player.getLocation(), s));
+                remaining -= stackSize;
             }
-            Map<Integer, ItemStack> overflow = player.getInventory().addItem(note);
-            overflow.values().forEach(s -> player.getWorld().dropItemNaturally(player.getLocation(), s));
         }
 
         if (currency.backend() == CurrencyBackend.XP || !eventBridge.isHookedExcellentEconomy()) {
@@ -182,15 +191,15 @@ public final class FriendlyWallet extends JavaPlugin {
                     ? ExperienceUtil.getTotalExperience(player) : Math.max(0.0, before - totalDeduct);
             database.logTransactionAsync(
                     player.getUniqueId().toString(), player.getName(), currency.id(),
-                    -totalDeduct, tax, before, after, "FriendlyWallet", reason, firstNoteId,
-                    "notes=" + values.size());
+                    -totalDeduct, tax, before, after, "FriendlyWallet", reason, "",
+                    "notes=" + totalNotes + "; internal_transfer=true");
         }
 
         if (getConfig().getBoolean("sounds.enabled", true)) {
             player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1.0f, 1.0f);
         }
-        TextUtil.send(player, "Withdrew " + currency.format(amount) + " (" + values.size()
-                + (values.size() == 1 ? " unique note)." : " unique notes)."), "#55FF88");
+        TextUtil.send(player, "Withdrew " + currency.format(amount) + " (" + totalNotes
+                + (totalNotes == 1 ? " note)." : " stackable notes)."), "#55FF88");
         return true;
     }
 
@@ -203,4 +212,6 @@ public final class FriendlyWallet extends JavaPlugin {
     public EconomyBridge getEconomyBridge() { return economyBridge; }
     public EconomyEventBridge getEventBridge() { return eventBridge; }
     public DialogManager getDialogManager() { return dialogManager; }
+    public SellManager getSellManager() { return sellManager; }
+    public DailyRewardManager getDailyRewardManager() { return dailyRewardManager; }
 }

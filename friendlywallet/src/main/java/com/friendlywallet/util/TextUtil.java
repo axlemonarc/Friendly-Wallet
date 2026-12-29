@@ -86,16 +86,21 @@ public final class TextUtil {
     }
 
     public static Component prefix() {
+        return prefix(null);
+    }
+
+    public static Component prefix(Player viewer) {
         FriendlyWallet plugin = FriendlyWallet.getInstance();
         String start = plugin.getConfig().getString("branding.title-gradient-start", "#5CE1FF");
         String end = plugin.getConfig().getString("branding.title-gradient-end", "#1E90FF");
         String accent = plugin.getConfig().getString("branding.accent-secondary", "#5CE1FF");
+        String name = plugin.getConfig().getString("branding.server-name", "FRIENDLY: NEW ERA");
         return Component.empty()
-                .append(gradientRaw("FRIENDLY: NEW ERA", start, end, true))
+                .append(gradient(viewer, name, start, end, true))
                 .append(text(" » ", accent));
     }
 
     public static void send(Player player, String message, String hexColor) {
-        player.sendMessage(prefix().append(text(message, hexColor)));
+        player.sendMessage(prefix(player).append(text(message, hexColor)));
     }
 }

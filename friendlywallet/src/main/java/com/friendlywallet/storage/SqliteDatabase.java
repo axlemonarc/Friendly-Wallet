@@ -93,10 +93,17 @@ public final class SqliteDatabase {
                         blocks_mined INTEGER NOT NULL DEFAULT 0,
                         login_streak INTEGER NOT NULL DEFAULT 0,
                         last_login_date TEXT NOT NULL DEFAULT '',
+                        last_claim_date TEXT NOT NULL DEFAULT '',
                         referred_by TEXT NOT NULL DEFAULT '',
                         referral_count INTEGER NOT NULL DEFAULT 0
                     );
                     """);
+            // Safe schema migration for databases created on FriendlyWallet 1.0.x
+            try {
+                st.execute("ALTER TABLE players ADD COLUMN last_claim_date TEXT NOT NULL DEFAULT '';");
+            } catch (SQLException ignored) {
+                // Column already exists
+            }
 
             st.execute("""
                     CREATE TABLE IF NOT EXISTS redeemed_notes (
@@ -210,12 +217,24 @@ public final class SqliteDatabase {
                     plugin.getLogger().warning("SQLite tx insert failed: " + e.getMessage());
                 }
 
-                // Update running main-currency totals when logging main currency
+                // Update running main-currency totals when logging main currency.
+                // Internal FriendlyWallet banknote withdrawals/redemptions do NOT inflate
+                // total_earned or total_spent — only real income, spending, and deposit taxes count.
                 String mainCurrency = plugin.getCurrencyManager().getDefault() != null
                         ? plugin.getCurrencyManager().getDefault().id() : "coins";
                 if (currency.equalsIgnoreCase(mainCurrency)) {
-                    double earnedDelta = amount > 0 ? amount : 0.0;
-                    double spentDelta = amount < 0 ? Math.abs(amount) : 0.0;
+                    String safeSource = source == null ? "" : source;
+                    String safeReason = reason == null ? "" : reason;
+                    String safeMeta = meta == null ? "" : meta;
+                    boolean isInternalTransfer = safeMeta.contains("internal_transfer=true")
+                            || (safeSource.equalsIgnoreCase("FriendlyWallet")
+                                && (safeReason.startsWith("Withdrew ") || safeReason.startsWith("Redeemed ")));
+
+                    double earnedDelta = (!isInternalTransfer && amount > 0) ? amount : 0.0;
+                    double spentDelta = isInternalTransfer
+                            ? Math.max(0.0, taxAmount)
+                            : (amount < 0 ? Math.abs(amount) : 0.0);
+
                     String up = """
                             INSERT INTO players (uuid, name, first_joined, last_seen, main_balance, total_earned, total_spent)
                             VALUES (?, ?, ?, ?, ?, ?, ?)
@@ -307,6 +326,34 @@ public final class SqliteDatabase {
             }
             return streak;
         }, executor);
+    }
+
+    public boolean tryMarkDailyClaimSync(UUID uuid, String todayIso) {
+        synchronized (this) {
+            try (PreparedStatement ps = connection.prepareStatement(
+                    "UPDATE players SET last_claim_date = ? WHERE uuid = ? AND last_claim_date != ?;")) {
+                ps.setString(1, todayIso);
+                ps.setString(2, uuid.toString());
+                ps.setString(3, todayIso);
+                if (ps.executeUpdate() > 0) return true;
+            } catch (SQLException e) {
+                plugin.getLogger().warning("Failed marking daily claim: " + e.getMessage());
+                return false;
+            }
+            // Handle brand-new player row if not yet inserted
+            try (PreparedStatement ins = connection.prepareStatement(
+                    "INSERT OR IGNORE INTO players (uuid, name, first_joined, last_seen, login_streak, last_claim_date) VALUES (?, ?, ?, ?, 1, ?);")) {
+                long now = System.currentTimeMillis();
+                ins.setString(1, uuid.toString());
+                ins.setString(2, "Unknown");
+                ins.setLong(3, now);
+                ins.setLong(4, now);
+                ins.setString(5, todayIso);
+                return ins.executeUpdate() > 0;
+            } catch (SQLException e) {
+                return false;
+            }
+        }
     }
 
     public void syncStatsAsync(UUID uuid, String name, double mainBal, long xpBal,
@@ -565,6 +612,7 @@ public final class SqliteDatabase {
                 rs.getLong("blocks_mined"),
                 rs.getInt("login_streak"),
                 rs.getString("last_login_date"),
+                rs.getString("last_claim_date"),
                 rs.getString("referred_by"),
                 rs.getInt("referral_count")
         );

@@ -7,6 +7,7 @@ import buildGradle from '../../friendlywallet/build.gradle.kts?raw';
 import ghWorkflow from '../../friendlywallet/.github/workflows/build.yml?raw';
 import pluginYml from '../../friendlywallet/src/main/resources/plugin.yml?raw';
 import configYml from '../../friendlywallet/src/main/resources/config.yml?raw';
+import sellYml from '../../friendlywallet/src/main/resources/sell.yml?raw';
 
 import mainJava from '../../friendlywallet/src/main/java/com/friendlywallet/FriendlyWallet.java?raw';
 import apiJava from '../../friendlywallet/src/main/java/com/friendlywallet/api/FriendlyWalletAPI.java?raw';
@@ -35,6 +36,10 @@ import historyMenu from '../../friendlywallet/src/main/java/com/friendlywallet/g
 import directoryMenu from '../../friendlywallet/src/main/java/com/friendlywallet/gui/DirectoryMenu.java?raw';
 import profileMenu from '../../friendlywallet/src/main/java/com/friendlywallet/gui/ProfileMenu.java?raw';
 import staffMenu from '../../friendlywallet/src/main/java/com/friendlywallet/gui/StaffMenu.java?raw';
+import sellManager from '../../friendlywallet/src/main/java/com/friendlywallet/sell/SellManager.java?raw';
+import sellMenu from '../../friendlywallet/src/main/java/com/friendlywallet/gui/SellMenu.java?raw';
+import dailyManager from '../../friendlywallet/src/main/java/com/friendlywallet/daily/DailyRewardManager.java?raw';
+import dailyMenu from '../../friendlywallet/src/main/java/com/friendlywallet/gui/DailyMenu.java?raw';
 
 import menuListener from '../../friendlywallet/src/main/java/com/friendlywallet/listener/MenuListener.java?raw';
 import noteListener from '../../friendlywallet/src/main/java/com/friendlywallet/listener/NoteListener.java?raw';
@@ -67,6 +72,7 @@ export const PROJECT_FILES: ProjectFile[] = [
 
   { path: 'src/main/resources/plugin.yml', group: 'Config & Resources', content: pluginYml },
   { path: 'src/main/resources/config.yml', group: 'Config & Resources', content: configYml },
+  { path: 'src/main/resources/sell.yml', group: 'Config & Resources', content: sellYml },
 
   { path: 'src/main/java/com/friendlywallet/api/FriendlyWalletAPI.java', group: 'Core & API', content: apiJava },
   { path: 'src/main/java/com/friendlywallet/FriendlyWallet.java', group: 'Core & API', content: mainJava },
@@ -95,6 +101,10 @@ export const PROJECT_FILES: ProjectFile[] = [
   { path: 'src/main/java/com/friendlywallet/gui/DirectoryMenu.java', group: 'Menus & Listeners', content: directoryMenu },
   { path: 'src/main/java/com/friendlywallet/gui/ProfileMenu.java', group: 'Menus & Listeners', content: profileMenu },
   { path: 'src/main/java/com/friendlywallet/gui/StaffMenu.java', group: 'Menus & Listeners', content: staffMenu },
+  { path: 'src/main/java/com/friendlywallet/sell/SellManager.java', group: 'Menus & Listeners', content: sellManager },
+  { path: 'src/main/java/com/friendlywallet/gui/SellMenu.java', group: 'Menus & Listeners', content: sellMenu },
+  { path: 'src/main/java/com/friendlywallet/daily/DailyRewardManager.java', group: 'Menus & Listeners', content: dailyManager },
+  { path: 'src/main/java/com/friendlywallet/gui/DailyMenu.java', group: 'Menus & Listeners', content: dailyMenu },
   { path: 'src/main/java/com/friendlywallet/listener/MenuListener.java', group: 'Menus & Listeners', content: menuListener },
   { path: 'src/main/java/com/friendlywallet/listener/NoteListener.java', group: 'Menus & Listeners', content: noteListener },
   { path: 'src/main/java/com/friendlywallet/listener/PlayerLifecycleListener.java', group: 'Menus & Listeners', content: lifecycleListener },

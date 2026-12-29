@@ -3,7 +3,6 @@ import {
   autoSplitDenominations,
   buildStripedDivider,
   calculateDepositTax,
-  formatNoteIdSeed,
   formatNumber,
   interpolateHexColors,
   parseShorthandAmount,
@@ -36,7 +35,7 @@ export function BanknoteShowcase({ smallCaps }: { smallCaps: boolean }) {
         <div>
           <h2 className="text-xl font-semibold text-white">Banknote Tier Designer</h2>
           <p className="text-sm text-[#B0BEC5]">
-            Every note carries a unique <span className="font-mono text-[#7DF9FF]">FW-XXXX-XXXX</span> ID, HMAC signature, and single-use SQLite redemption lock.
+            Stackable up to <span className="font-mono text-[#7DF9FF]">64</span> per slot — signed with HMAC-SHA256, with no note ID or issued date cluttering the lore.
           </p>
         </div>
         <div className="flex gap-1.5">
@@ -152,14 +151,14 @@ export function BanknoteShowcase({ smallCaps }: { smallCaps: boolean }) {
                 <span style={{ color: activeTier.titleColor }}>{formattedValue}</span>
               </div>
               <div>
-                <span className="text-[#7DF9FF]">» </span>
-                <span className="text-[#B0BEC5]">{fmt('note id: ')}</span>
-                <span className="text-[#7DF9FF]">{formatNoteIdSeed(activeTier.value)}</span>
+                <span className="text-[#A5F3FF]">» </span>
+                <span className="text-[#B0BEC5]">{fmt('issuer: ')}</span>
+                <span className="text-[#A5F3FF]">Friendly: New Era</span>
               </div>
               <div>
-                <span className="text-[#A5F3FF]">» </span>
-                <span className="text-[#B0BEC5]">{fmt('issued: ')}</span>
-                <span className="text-[#A5F3FF]">28.12.2026</span>
+                <span className="text-[#55FF88]">» </span>
+                <span className="text-[#B0BEC5]">{fmt('expires: ')}</span>
+                <span className="text-[#55FF88]">Never</span>
               </div>
               {currency === 'coins' ? (
                 <div>
@@ -176,10 +175,21 @@ export function BanknoteShowcase({ smallCaps }: { smallCaps: boolean }) {
                   <span className="text-[#55FF88]">0%</span>
                 </div>
               )}
-              <div className="mt-3 font-bold" style={{ color: activeTier.borderColor }}>
-                {fmt('right-click to redeem')}
+              <div className="mt-3">
+                <span className="font-bold" style={{ color: activeTier.borderColor }}>
+                  {fmt('right-click')}
+                </span>
+                <span className="text-[#B0BEC5]"> to redeem 1</span>
               </div>
-              <div className="text-[#B0BEC5]">{fmt('sneak + left-click to split')}</div>
+              <div>
+                <span className="font-bold" style={{ color: activeTier.titleColor }}>
+                  {fmt('shift + right-click')}
+                </span>
+                <span className="text-[#B0BEC5]"> to redeem stack</span>
+              </div>
+              <div className="text-[#B0BEC5]">
+                {fmt('sneak + left-click')} to split 1
+              </div>
               <div className="whitespace-nowrap">
                 {stripes.map((s, idx) => (
                   <span key={idx} style={{ color: s.color }}>
@@ -205,9 +215,9 @@ export function BanknoteShowcase({ smallCaps }: { smallCaps: boolean }) {
             />
           </label>
           <div className="text-right font-mono text-xs text-[#B0BEC5]">
-            Total unique notes:{' '}
-            <span className={totalNotes > 36 ? 'text-[#FF6B6B] font-bold' : 'text-[#55FF88] font-bold'}>
-              {totalNotes} / 36 limit
+            Total stackable notes:{' '}
+            <span className={totalNotes > 512 ? 'text-[#FF6B6B] font-bold' : 'text-[#55FF88] font-bold'}>
+              {totalNotes} / 512 limit
             </span>
           </div>
         </div>

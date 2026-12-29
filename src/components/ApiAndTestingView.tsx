@@ -44,9 +44,8 @@ function CopyBlock({ title, code }: { title: string; code: string }) {
 export function ApiAndTestingView() {
   return (
     <div className="space-y-8">
-      <div className="rounded-xl border border-[#FFD166]/30 bg-[#251F0F]/70 p-4 text-sm text-[#FCE9B5]">
-        <strong className="text-[#FFD166]">Honest note on PrimeSeller-Fork &amp; builds:</strong> I cannot open external GitHub <code className="font-mono">.java</code> files inside{' '}
-        <span className="font-mono">flyawaymaking/PrimeSeller-Fork</span> or run Gradle/Java in this environment. I did <strong>not</strong> guess PrimeSeller’s internal code or fabricate a jar—instead, you get a standalone-safe drop-in bridge (<span className="font-mono">FriendlyWalletBridge.java</span>) and exact 3-line patch guide so PrimeSeller keeps working with or without FriendlyWallet.
+      <div className="rounded-xl border border-[#5CE1FF]/30 bg-[#0C1D2E]/80 p-4 text-sm text-[#D8EFFE]">
+        <strong className="text-[#7DF9FF]">FriendlyWallet 1.1.0 includes built-in Sell Shop &amp; Daily Rewards:</strong> You no longer need external PrimeSeller to sell ores/drops—prices live in editable <span className="font-mono text-[#7DF9FF]">sell.yml</span> (defaults are balanced since your Turn 1 PrimeSeller list wasn&apos;t preserved). Below is the exact <span className="font-mono">FriendlyWalletAPI.java</span> (<span className="font-mono">tag()</span> / <span className="font-mono">clearTag()</span>) for your other plugins, plus the optional PrimeSeller bridge if you ever want it.
       </div>
 
       <CopyBlock title="Prompt snippet: tag() & clearTag()" code={PROMPT_EXAMPLE} />

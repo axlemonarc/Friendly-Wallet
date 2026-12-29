@@ -310,33 +310,91 @@ export interface SampleTx {
   noteId: string;
 }
 
+export interface SellShopItem {
+  id: string;
+  name: string;
+  category: 'ores' | 'drops';
+  unitPrice: number;
+  owned: number;
+  countsAsOre: boolean;
+}
+
+export const SELL_ITEMS: SellShopItem[] = [
+  { id: 'DIAMOND', name: 'Diamond', category: 'ores', unitPrice: 40, owned: 16, countsAsOre: true },
+  { id: 'EMERALD', name: 'Emerald', category: 'ores', unitPrice: 28, owned: 12, countsAsOre: true },
+  { id: 'NETHERITE_SCRAP', name: 'Netherite Scrap', category: 'ores', unitPrice: 85, owned: 2, countsAsOre: true },
+  { id: 'GOLD_INGOT', name: 'Gold Ingot', category: 'ores', unitPrice: 14, owned: 32, countsAsOre: true },
+  { id: 'IRON_INGOT', name: 'Iron Ingot', category: 'ores', unitPrice: 8, owned: 64, countsAsOre: true },
+  { id: 'COPPER_INGOT', name: 'Copper Ingot', category: 'ores', unitPrice: 3, owned: 48, countsAsOre: true },
+  { id: 'LAPIS_LAZULI', name: 'Lapis Lazuli', category: 'ores', unitPrice: 4, owned: 20, countsAsOre: true },
+  { id: 'REDSTONE', name: 'Redstone', category: 'ores', unitPrice: 3, owned: 64, countsAsOre: true },
+  { id: 'COAL', name: 'Coal', category: 'ores', unitPrice: 2, owned: 36, countsAsOre: true },
+  { id: 'QUARTZ', name: 'Nether Quartz', category: 'ores', unitPrice: 4, owned: 18, countsAsOre: true },
+  { id: 'AMETHYST_SHARD', name: 'Amethyst Shard', category: 'ores', unitPrice: 6, owned: 0, countsAsOre: true },
+  { id: 'RAW_GOLD', name: 'Raw Gold', category: 'ores', unitPrice: 12, owned: 10, countsAsOre: true },
+  { id: 'RAW_IRON', name: 'Raw Iron', category: 'ores', unitPrice: 6, owned: 14, countsAsOre: true },
+  { id: 'ANCIENT_DEBRIS', name: 'Ancient Debris', category: 'ores', unitPrice: 90, owned: 1, countsAsOre: true },
+  { id: 'ROTTEN_FLESH', name: 'Rotten Flesh', category: 'drops', unitPrice: 1.5, owned: 42, countsAsOre: false },
+  { id: 'BONE', name: 'Bone', category: 'drops', unitPrice: 2, owned: 24, countsAsOre: false },
+  { id: 'STRING', name: 'String', category: 'drops', unitPrice: 2, owned: 19, countsAsOre: false },
+  { id: 'GUNPOWDER', name: 'Gunpowder', category: 'drops', unitPrice: 5, owned: 16, countsAsOre: false },
+  { id: 'ENDER_PEARL', name: 'Ender Pearl', category: 'drops', unitPrice: 12, owned: 8, countsAsOre: false },
+  { id: 'BLAZE_ROD', name: 'Blaze Rod', category: 'drops', unitPrice: 15, owned: 4, countsAsOre: false },
+  { id: 'GHAST_TEAR', name: 'Ghast Tear', category: 'drops', unitPrice: 30, owned: 1, countsAsOre: false },
+  { id: 'SLIME_BALL', name: 'Slime Ball', category: 'drops', unitPrice: 6, owned: 12, countsAsOre: false },
+];
+
+export const DAILY_REWARDS = [
+  { day: 1, aurels: 50, xp: 15 },
+  { day: 2, aurels: 75, xp: 20 },
+  { day: 3, aurels: 100, xp: 30 },
+  { day: 4, aurels: 150, xp: 40 },
+  { day: 5, aurels: 200, xp: 50 },
+  { day: 6, aurels: 300, xp: 75 },
+  { day: 7, aurels: 500, xp: 120 },
+];
+
 export const SAMPLE_TXS: SampleTx[] = [
   {
-    id: 104,
+    id: 105,
     time: '28.12.2026 14:04',
     date: '28.12.2026',
     player: 'axlemonarc',
     currency: 'coins',
-    amount: 85,
-    tax: 15,
-    before: 14735,
+    amount: 425,
+    tax: 75,
+    before: 14395,
     after: 14820,
     source: 'FriendlyWallet',
-    reason: 'Redeemed $100 (-$15 tax)',
-    noteId: 'FW-4C8A-19D2',
+    reason: 'Redeemed 5× $100 (-$75 tax)',
+    noteId: '',
   },
   {
-    id: 103,
+    id: 104,
     time: '28.12.2026 13:52',
     date: '28.12.2026',
     player: 'axlemonarc',
     currency: 'coins',
     amount: 640,
     tax: 0,
-    before: 14095,
-    after: 14735,
-    source: 'PrimeSeller',
-    reason: 'Sold 16x DIAMOND',
+    before: 13755,
+    after: 14395,
+    source: 'FriendlyWallet',
+    reason: 'Sold 16× DIAMOND',
+    noteId: '',
+  },
+  {
+    id: 103,
+    time: '28.12.2026 12:30',
+    date: '28.12.2026',
+    player: 'axlemonarc',
+    currency: 'coins',
+    amount: 500,
+    tax: 0,
+    before: 13255,
+    after: 13755,
+    source: 'FriendlyWallet',
+    reason: 'Daily reward (Day 7 · Streak 14)',
     noteId: '',
   },
   {
@@ -351,7 +409,7 @@ export const SAMPLE_TXS: SampleTx[] = [
     after: 11250,
     source: 'FriendlyWallet',
     reason: 'Withdrew 1 note ($500)',
-    noteId: 'FW-92FE-0A31',
+    noteId: '',
   },
   {
     id: 101,
@@ -387,36 +445,37 @@ export const TEST_STEPS = [
   {
     title: '1. Startup & ExcellentEconomy 2.8.0 Hook',
     detail:
-      'Place FriendlyWallet.jar beside Paper 1.21.11, ExcellentEconomy 2.8.0, Vault, and optional Floodgate. Confirm console logs "Hooked ExcellentEconomy balance event" and generates a fresh secret in plugins/FriendlyWallet/config.yml.',
+      'Place FriendlyWallet-1.1.0.jar beside Paper 1.21.11, ExcellentEconomy 2.8.0, Vault, and optional Floodgate. Confirm console logs "Hooked ExcellentEconomy balance event", generates plugins/FriendlyWallet/sell.yml, and keeps your existing config/DB folder.',
   },
   {
-    title: '2. Unique Banknote Tiers & 15% Tax',
+    title: '2. Stackable Banknotes & Tier Colours (Up to 64)',
     detail:
-      'Run /fw → Withdraw → Aurel. Withdraw 1, 5, 10, 20, 50, 100, 500, and 1000 and verify each note colour matches your tier list, shows a unique FW-XXXX-XXXX ID, refuses stacking, and cannot be placed on the ground.',
+      'Run /fw → Withdraw → Aurel. Withdraw multiple $100 notes and confirm they stack cleanly up to 64, show "Issuer: Friendly: New Era" and "Expires: Never" (no note ID or issued date), and match every denomination colour.',
   },
   {
-    title: '3. Single-Use Redemption & Atomic Anti-Dupe',
+    title: '3. Redeem 1, Redeem Stack & Split 1',
     detail:
-      'Right-click a $100 Aurel note. Confirm balance increases by +$85 (-$15 tax), History logs "Redeemed $100 (-$15 tax)" with its note ID, and reusing a cloned copy of the same note ID is rejected.',
+      'Right-click a stack to redeem 1 note, Shift + Right-Click to redeem the full stack in a single 15% taxed transaction (e.g. 5×$100 → +$425, -$75 tax), and Sneak + Left-Click to split 1 note off the stack.',
   },
   {
-    title: '4. Paper Dialog Auto-Split & XP Notes',
+    title: '4. Built-In Sell Shop (/fw sell [hand|all])',
     detail:
-      'Click Custom Amount in Withdraw (Aurel), type 1.25k in the Paper Dialog, verify it splits into 1000 + 100×2 + 50 unique notes. Repeat with XP (e.g. 70 → 30×2 + 10).',
+      'Open Sell Shop from Home (slot 22) or run /fw sell. Confirm selling plain ores/drops pays Aurels, skips banknotes and custom-named/enchanted items, updates ores sold & biggest sale on your profile, and logs one ledger entry.',
   },
   {
-    title: '5. Double-Log Check & Untagged Events',
+    title: '5. Daily Rewards (/fw daily) & 30-Day Bonus',
     detail:
-      'Run an ExcellentEconomy admin give command and a Vault-based purchase on both an online and offline player. Verify History/Staff Ledger records exactly ONE row per change (never duplicated) and untagged changes show "Unknown".',
+      'Open Daily Rewards (slot 24) and claim today’s reward. Confirm Aurels and XP deposit directly at 0% tax, the button locks until midnight reset, and claiming twice in the same day is blocked atomically in SQLite.',
   },
   {
-    title: '6. Directory, Profiles, Streaks & Referrals',
+    title: '6. Symmetric Menus & Earned/Spent Accuracy',
     detail:
-      'Check Directory lists joined players richest-first. Click another player to confirm balances show first, extra stats (first joined, last seen, streak, referrals, kills, distance, earned, spent, biggest sale, ores sold) open on click, and their history button is hidden for non-ops.',
+      'Check Home as both op and regular player: the 3×2 grid (20,22,24 / 29,31,33) stays centered with zero gap, and Staff Records sits cleanly at slot 53. Verify withdrawing/redeeming notes does not inflate total earned/spent (tax still counts as spent).',
   },
   {
-    title: '7. Bedrock (Geyser + Floodgate) Check',
+    title: '7. Bedrock (Geyser + Floodgate) & Small Caps Prefix',
     detail:
-      'Join from Bedrock, open /fw, confirm plain readable labels (no broken small-caps glyphs) and Paper Dialog inputs translate cleanly to Bedrock forms (or flip display.chat-fallback-for-bedrock: true if needed).',
+      'Confirm Java chat messages show the small-caps gradient prefix "ꜰʀɪᴇɴᴅʟʏ: ɴᴇᴡ ᴇʀᴀ »" with crisp normal body text, while Bedrock players see clean plain labels and working Paper Dialog/form prompts.',
   },
 ];
+

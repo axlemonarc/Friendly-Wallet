@@ -15,8 +15,8 @@ import java.util.List;
 
 public final class WithdrawMenu {
 
-    private static final int[] AUREL_DENOM_SLOTS = {20, 21, 22, 23, 24, 30, 31, 32};
-    private static final int[] XP_DENOM_SLOTS = {20, 21, 23, 24};
+    private static final int[] AUREL_DENOM_SLOTS = {19, 21, 23, 25, 28, 30, 32, 34};
+    private static final int[] XP_DENOM_SLOTS = {19, 21, 23, 25};
 
     private WithdrawMenu() {
     }
@@ -81,7 +81,7 @@ public final class WithdrawMenu {
                 .append(TextUtil.label(player, "deposit tax: ", "#B0BEC5", false))
                 .append(TextUtil.text(currency.tax().applyOnDeposit() ? currency.tax().displayPercent() : "0%",
                         currency.tax().applyOnDeposit() && currency.tax().percent() > 0 ? "#FF6B6B" : "#55FF88")));
-        infoLore.add(TextUtil.label(player, "every note has a unique id", "#A5F3FF", false));
+        infoLore.add(TextUtil.text("Stackable notes (up to 64)", "#A5F3FF"));
 
         inv.setItem(4, MenuTheme.button(plugin, Material.GOLD_INGOT,
                 TextUtil.label(player, currency.name() + " wallet", "#FFFFFF", true), infoLore, null));
@@ -106,7 +106,7 @@ public final class WithdrawMenu {
                         .append(TextUtil.text(currency.format(net) + " (-" + currency.format(tax) + " tax)", "#FF6B6B")));
             }
             lore.add(Component.empty());
-            lore.add(TextUtil.label(player, "click to withdraw 1 note", tier.borderColor(), true));
+            lore.add(TextUtil.label(player, "click to withdraw", tier.borderColor(), true));
             String billLabel = tier.hasDisplayName()
                     ? tier.displayName()
                             .replace("%value%", currency.format(val))
@@ -126,7 +126,7 @@ public final class WithdrawMenu {
                 TextUtil.label(player, "custom amount", "#7DF9FF", true),
                 List.of(
                         TextUtil.label(player, "opens paper input popup", "#B0BEC5", false),
-                        TextUtil.label(player, "auto-splits into tiered notes", "#A5F3FF", false)
+                        TextUtil.label(player, "auto-splits into stackable notes", "#A5F3FF", false)
                 ), "WITHDRAW_CUSTOM:" + currency.id()));
 
         inv.setItem(41, MenuTheme.button(plugin, Material.EMERALD,

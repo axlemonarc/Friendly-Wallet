@@ -16,18 +16,15 @@ import org.bukkit.profile.PlayerTextures;
 
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
-import java.time.ZoneId;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 
 /**
- * Creates unique, single-use, tier-coloured banknotes with configurable styles.
- * Each note carries a unique ID (stack size 1) so it can only ever be redeemed once.
+ * Creates stackable, tier-coloured banknotes with configurable styles.
+ * Note IDs, owner tags, and timestamps (when expiry-days <= 0) are omitted so
+ * identical currency + denomination bills stack cleanly up to 64.
  */
 public final class NoteFactory {
 
@@ -39,17 +36,15 @@ public final class NoteFactory {
         this.validator = validator;
     }
 
-    public static String generateNoteId() {
-        String raw = UUID.randomUUID().toString().replace("-", "").substring(0, 8).toUpperCase(Locale.ROOT);
-        return "FW-" + raw.substring(0, 4) + "-" + raw.substring(4, 8);
+    public ItemStack createNote(Player viewer, CurrencyConfig currency, int value) {
+        return createNote(viewer, currency, value, 1);
     }
 
-    public ItemStack createNote(Player viewer, CurrencyConfig currency, int value, String issuedToName) {
-        String noteId = generateNoteId();
-        long now = System.currentTimeMillis();
+    public ItemStack createNote(Player viewer, CurrencyConfig currency, int value, int amount) {
+        int safeAmount = Math.max(1, Math.min(64, amount));
         NoteTier tier = currency.tierFor(value);
 
-        ItemStack item = new ItemStack(Material.PLAYER_HEAD, 1);
+        ItemStack item = new ItemStack(Material.PLAYER_HEAD, safeAmount);
         SkullMeta meta = (SkullMeta) item.getItemMeta();
         if (meta == null) return item;
 
@@ -57,10 +52,10 @@ public final class NoteFactory {
 
         String typeLabel = plugin.getConfig().getString("notes.type-label", "Note");
         String formattedValue = currency.format(value);
-        String accentPrimary = plugin.getConfig().getString("branding.accent-primary", "#7DF9FF");
         String muted = plugin.getConfig().getString("branding.muted-text", "#B0BEC5");
         String headerWhite = plugin.getConfig().getString("branding.header-white", "#FFFFFF");
         String negativeHex = plugin.getConfig().getString("branding.negative", "#FF6B6B");
+        String issuer = plugin.getConfig().getString("notes.issuer", "Friendly: New Era");
 
         String billLabel = tier.hasDisplayName()
                 ? tier.displayName()
@@ -81,11 +76,13 @@ public final class NoteFactory {
             meta.addItemFlags(ItemFlag.HIDE_ENCHANTS);
         }
 
-        ZoneId zone = ZoneId.of(plugin.getConfig().getString("time.zone", "America/New_York"));
-        String date = DateTimeFormatter.ofPattern(plugin.getConfig().getString("time.date-format", "dd.MM.yyyy"))
-                .withZone(zone).format(Instant.ofEpochMilli(now));
-
         Component divider = TextUtil.stripedDivider(tier.resolvedDivider(), tier.borderColor(), tier.accentColor());
+
+        boolean hasExpiry = currency.expiryDays() > 0;
+        long createdAt = hasExpiry ? System.currentTimeMillis() : 0L;
+        String expiryText = hasExpiry
+                ? currency.expiryDays() + (currency.expiryDays() == 1 ? " day" : " days")
+                : "Never";
 
         List<Component> lore = new ArrayList<>();
         lore.add(divider);
@@ -101,31 +98,41 @@ public final class NoteFactory {
                 .append(TextUtil.text("▌ ", tier.borderColor()))
                 .append(TextUtil.label(viewer, "information", headerWhite, true)));
         lore.add(kv(viewer, "value", formattedValue, tier.titleColor(), muted));
-        lore.add(kv(viewer, "note id", noteId, accentPrimary, muted));
-        lore.add(kv(viewer, "issued", date, "#A5F3FF", muted));
+        lore.add(kv(viewer, "issuer", issuer, "#A5F3FF", muted));
+        lore.add(kv(viewer, "expires", expiryText, hasExpiry ? "#FFD166" : "#55FF88", muted));
         if (currency.tax().applyOnDeposit() && currency.tax().percent() > 0) {
             long taxAmount = currency.tax().calculateTax(value);
             long net = Math.max(0, value - taxAmount);
             lore.add(kv(viewer, "deposit tax", currency.tax().displayPercent()
-                    + " (-" + currency.format(taxAmount) + " -> " + currency.format(net) + ")", negativeHex, muted));
+                    + " (-" + currency.format(taxAmount) + " → " + currency.format(net) + ")", negativeHex, muted));
         } else {
             lore.add(kv(viewer, "tax", "0%", "#55FF88", muted));
         }
         lore.add(Component.empty());
-        lore.add(TextUtil.label(viewer, "right-click to redeem", tier.borderColor(), true));
-        lore.add(TextUtil.label(viewer, "sneak + left-click to split", muted, false));
+        lore.add(Component.empty()
+                .append(TextUtil.label(viewer, "right-click", tier.borderColor(), true))
+                .append(TextUtil.text(" to redeem 1", muted)));
+        lore.add(Component.empty()
+                .append(TextUtil.label(viewer, "shift + right-click", tier.titleColor(), true))
+                .append(TextUtil.text(" to redeem stack", muted)));
+        lore.add(Component.empty()
+                .append(TextUtil.label(viewer, "sneak + left-click", muted, false))
+                .append(TextUtil.text(" to split 1", muted)));
         lore.add(divider);
         meta.lore(lore);
 
         PersistentDataContainer pdc = meta.getPersistentDataContainer();
         pdc.set(validator.markerKey(), PersistentDataType.BYTE, (byte) 1);
-        pdc.set(validator.idKey(), PersistentDataType.STRING, noteId);
         pdc.set(validator.currencyKey(), PersistentDataType.STRING, currency.id());
         pdc.set(validator.valueKey(), PersistentDataType.INTEGER, value);
-        pdc.set(validator.createdKey(), PersistentDataType.LONG, now);
-        pdc.set(validator.issuedToKey(), PersistentDataType.STRING, issuedToName == null ? "" : issuedToName);
-        pdc.set(validator.signatureKey(), PersistentDataType.STRING,
-                validator.sign(currency.id(), value, noteId, now));
+        if (hasExpiry) {
+            pdc.set(validator.createdKey(), PersistentDataType.LONG, createdAt);
+            pdc.set(validator.signatureKey(), PersistentDataType.STRING,
+                    validator.signWithTimestamp(currency.id(), value, createdAt));
+        } else {
+            pdc.set(validator.signatureKey(), PersistentDataType.STRING,
+                    validator.sign(currency.id(), value));
+        }
 
         item.setItemMeta(meta);
         return item;

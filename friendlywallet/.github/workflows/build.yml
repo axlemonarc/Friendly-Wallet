@@ -10,7 +10,7 @@ on:
       version:
         description: "Plugin version (optional override)"
         required: false
-        default: "1.0.0"
+        default: "1.1.0"
 
 jobs:
   build:
@@ -33,15 +33,36 @@ jobs:
         with:
           gradle-version: '9.0.0'
 
-      - name: Build FriendlyWallet.jar
+      - name: Locate Gradle project root
+        id: find-root
+        run: |
+          if [ -f settings.gradle.kts ] || [ -f settings.gradle ] || [ -f build.gradle.kts ] || [ -f build.gradle ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+            echo "Found Gradle project at repository root."
+          else
+            FOUND="$(find . -maxdepth 4 \( -name settings.gradle.kts -o -name settings.gradle \) -print -quit)"
+            if [ -n "$FOUND" ]; then
+              DIR="$(dirname "$FOUND")"
+              echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+              echo "Found Gradle project in subfolder: $DIR"
+            else
+              echo "::error::No Gradle project found in this repo. Upload the unzipped contents of FriendlyWallet-paper-1.21.11.zip (build.gradle.kts, settings.gradle.kts, gradle.properties, src/)."
+              echo "Files currently at repo root:"
+              ls -la
+              exit 1
+            fi
+          fi
+
+      - name: Build FriendlyWallet-1.1.0.jar
+        working-directory: ${{ steps.find-root.outputs.dir }}
         env:
-          PLUGIN_VERSION: ${{ inputs.version || '1.0.0' }}
+          PLUGIN_VERSION: ${{ inputs.version || '1.1.0' }}
         run: gradle clean build -PpluginVersion="$PLUGIN_VERSION" --no-daemon
 
-      - name: Upload FriendlyWallet.jar artifact
+      - name: Upload FriendlyWallet jar artifact
         uses: actions/upload-artifact@v4
         with:
           name: FriendlyWallet-jar
-          path: build/libs/FriendlyWallet.jar
+          path: ${{ steps.find-root.outputs.dir }}/build/libs/FriendlyWallet-*.jar
           if-no-files-found: error
           retention-days: 30

@@ -4,6 +4,9 @@ import {
   autoSplitDenominations,
   buildStripedDivider,
   calculateDepositTax,
+  calculateSellPayout,
+  computeEarnedSpentDelta,
+  getDailyReward,
   interpolateHexColors,
   parseShorthandAmount,
   resolveNoteDisplayName,
@@ -99,3 +102,74 @@ test('banknote styling helpers compute gradients, striped dividers, and bill nam
     'Emerald Series Bill',
   );
 });
+
+test('getDailyReward repeats 7-day cycle and applies 30-day milestone bonus', () => {
+  assert.deepEqual(getDailyReward(1), {
+    day: 1,
+    aurels: 50,
+    xp: 15,
+    milestoneBonus: 0,
+    isMilestone: false,
+  });
+  assert.deepEqual(getDailyReward(7), {
+    day: 7,
+    aurels: 500,
+    xp: 120,
+    milestoneBonus: 0,
+    isMilestone: false,
+  });
+  assert.deepEqual(getDailyReward(8), {
+    day: 1,
+    aurels: 50,
+    xp: 15,
+    milestoneBonus: 0,
+    isMilestone: false,
+  });
+  assert.deepEqual(getDailyReward(30), {
+    day: 2,
+    aurels: 75,
+    xp: 20,
+    milestoneBonus: 250,
+    isMilestone: true,
+  });
+});
+
+test('calculateSellPayout totals ore sales separately from drops', () => {
+  const res = calculateSellPayout([
+    { qty: 10, unitPrice: 40, countsAsOre: true },
+    { qty: 5, unitPrice: 2.5, countsAsOre: false },
+    { qty: 0, unitPrice: 100, countsAsOre: true },
+  ]);
+  assert.deepEqual(res, { totalPayout: 412.5, totalItems: 15, oresSold: 10 });
+});
+
+test('computeEarnedSpentDelta ignores internal note transfers but counts tax as spent', () => {
+  assert.deepEqual(
+    computeEarnedSpentDelta({
+      source: 'FriendlyWallet',
+      reason: 'Withdrew 2 notes ($200)',
+      amount: -200,
+      taxAmount: 0,
+    }),
+    { earnedDelta: 0, spentDelta: 0 },
+  );
+  assert.deepEqual(
+    computeEarnedSpentDelta({
+      source: 'FriendlyWallet',
+      reason: 'Redeemed 5× $100 (-$75 tax)',
+      amount: 425,
+      taxAmount: 75,
+    }),
+    { earnedDelta: 0, spentDelta: 75 },
+  );
+  assert.deepEqual(
+    computeEarnedSpentDelta({
+      source: 'FriendlyWallet',
+      reason: 'Sold 16× DIAMOND',
+      amount: 640,
+      taxAmount: 0,
+    }),
+    { earnedDelta: 640, spentDelta: 0 },
+  );
+});
+

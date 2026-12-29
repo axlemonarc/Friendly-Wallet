@@ -2,10 +2,12 @@ package com.friendlywallet.command;
 
 import com.friendlywallet.FriendlyWallet;
 import com.friendlywallet.currency.CurrencyConfig;
+import com.friendlywallet.gui.DailyMenu;
 import com.friendlywallet.gui.DirectoryMenu;
 import com.friendlywallet.gui.HistoryMenu;
 import com.friendlywallet.gui.HomeMenu;
 import com.friendlywallet.gui.ProfileMenu;
+import com.friendlywallet.gui.SellMenu;
 import com.friendlywallet.gui.StaffMenu;
 import com.friendlywallet.gui.WithdrawMenu;
 import com.friendlywallet.util.AmountUtil;
@@ -27,7 +29,7 @@ import java.util.OptionalLong;
 import java.util.UUID;
 
 /**
- * /friendlywallet (alias /fw). Intentionally has NO /pay and NO selling commands.
+ * /friendlywallet (alias /fw). Intentionally has NO /pay command.
  */
 public final class FriendlyWalletCommand implements CommandExecutor, TabCompleter {
 
@@ -52,6 +54,28 @@ public final class FriendlyWalletCommand implements CommandExecutor, TabComplete
         switch (args[0].toLowerCase()) {
             case "withdraw" -> {
                 if (sender instanceof Player p) WithdrawMenu.openCurrencySelect(p);
+            }
+            case "sell" -> {
+                if (!(sender instanceof Player p)) return true;
+                if (!p.hasPermission("friendlywallet.sell")) {
+                    TextUtil.send(p, "No permission.", "#FF6B6B");
+                    return true;
+                }
+                if (args.length >= 2 && args[1].equalsIgnoreCase("hand")) {
+                    plugin.getSellManager().sellHand(p);
+                } else if (args.length >= 2 && args[1].equalsIgnoreCase("all")) {
+                    plugin.getSellManager().sellAll(p);
+                } else {
+                    SellMenu.open(p, "ores");
+                }
+            }
+            case "daily" -> {
+                if (!(sender instanceof Player p)) return true;
+                if (!p.hasPermission("friendlywallet.daily")) {
+                    TextUtil.send(p, "No permission.", "#FF6B6B");
+                    return true;
+                }
+                DailyMenu.open(p);
             }
             case "history" -> {
                 if (sender instanceof Player p) HistoryMenu.open(p, "all", null, null, 0);
@@ -155,7 +179,7 @@ public final class FriendlyWalletCommand implements CommandExecutor, TabComplete
             sender.sendMessage("Unknown currency.");
             return;
         }
-        ItemStack note = plugin.getNoteFactory().createNote(target, currency, (int) parsed.getAsLong(), sender.getName());
+        ItemStack note = plugin.getNoteFactory().createNote(target, currency, (int) parsed.getAsLong(), 1);
         Map<Integer, ItemStack> overflow = target.getInventory().addItem(note);
         overflow.values().forEach(s -> target.getWorld().dropItemNaturally(target.getLocation(), s));
         sender.sendMessage("Gave " + target.getName() + " a " + currency.format(parsed.getAsLong()) + " banknote.");
@@ -170,6 +194,8 @@ public final class FriendlyWalletCommand implements CommandExecutor, TabComplete
         plugin.reloadConfig();
         plugin.getCurrencyManager().load(plugin);
         plugin.getNoteValidator().loadSecret();
+        plugin.getSellManager().load();
+        plugin.getDailyRewardManager().load();
         if (sender instanceof Player p) TextUtil.send(p, "Configuration reloaded.", "#55FF88");
         else sender.sendMessage("FriendlyWallet configuration reloaded.");
     }
@@ -180,7 +206,12 @@ public final class FriendlyWalletCommand implements CommandExecutor, TabComplete
         List<String> out = new ArrayList<>();
         if (args.length == 1) {
             String partial = args[0].toLowerCase();
-            for (String s : Arrays.asList("withdraw", "history", "directory", "profile", "refer", "staff", "give", "reload")) {
+            for (String s : Arrays.asList("withdraw", "sell", "daily", "history", "directory", "profile", "refer", "staff", "give", "reload")) {
+                if (s.startsWith(partial)) out.add(s);
+            }
+        } else if (args.length == 2 && args[0].equalsIgnoreCase("sell")) {
+            String partial = args[1].toLowerCase();
+            for (String s : Arrays.asList("hand", "all")) {
                 if (s.startsWith(partial)) out.add(s);
             }
         } else if (args.length == 2 && (args[0].equalsIgnoreCase("profile") || args[0].equalsIgnoreCase("refer") || args[0].equalsIgnoreCase("give"))) {

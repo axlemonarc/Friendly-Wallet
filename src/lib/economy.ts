@@ -135,3 +135,69 @@ export function resolveNoteDisplayName(opts: {
     .replaceAll('%type%', opts.typeLabel)
     .replaceAll('%label%', opts.tierLabel);
 }
+
+export interface DailyRewardSpec {
+  day: number;
+  aurels: number;
+  xp: number;
+  milestoneBonus: number;
+  isMilestone: boolean;
+}
+
+const DEFAULT_DAILY_AURELS = [50, 75, 100, 150, 200, 300, 500];
+const DEFAULT_DAILY_XP = [15, 20, 30, 40, 50, 75, 120];
+
+export function getDailyReward(streak: number, milestoneBonus = 250): DailyRewardSpec {
+  const safeStreak = Math.max(1, Math.floor(streak));
+  const day = ((safeStreak - 1) % 7) + 1;
+  const isMilestone = safeStreak % 30 === 0;
+  return {
+    day,
+    aurels: DEFAULT_DAILY_AURELS[day - 1],
+    xp: DEFAULT_DAILY_XP[day - 1],
+    milestoneBonus: isMilestone ? milestoneBonus : 0,
+    isMilestone,
+  };
+}
+
+export function calculateSellPayout(
+  items: Array<{ qty: number; unitPrice: number; countsAsOre?: boolean }>,
+): { totalPayout: number; totalItems: number; oresSold: number } {
+  let raw = 0;
+  let totalItems = 0;
+  let oresSold = 0;
+  for (const item of items) {
+    if (item.qty <= 0 || item.unitPrice <= 0) continue;
+    raw += item.qty * item.unitPrice;
+    totalItems += Math.floor(item.qty);
+    if (item.countsAsOre) oresSold += Math.floor(item.qty);
+  }
+  return {
+    totalPayout: Math.round(raw * 100) / 100,
+    totalItems,
+    oresSold,
+  };
+}
+
+export function computeEarnedSpentDelta(tx: {
+  source: string;
+  reason: string;
+  amount: number;
+  taxAmount?: number;
+  internalTransfer?: boolean;
+}): { earnedDelta: number; spentDelta: number } {
+  const tax = Math.max(0, tx.taxAmount ?? 0);
+  const isInternal =
+    Boolean(tx.internalTransfer) ||
+    (tx.source.toLowerCase() === 'friendlywallet' &&
+      (tx.reason.startsWith('Withdrew ') || tx.reason.startsWith('Redeemed ')));
+
+  if (isInternal) {
+    return { earnedDelta: 0, spentDelta: tax };
+  }
+  if (tx.amount >= 0) {
+    return { earnedDelta: tx.amount, spentDelta: 0 };
+  }
+  return { earnedDelta: 0, spentDelta: Math.abs(tx.amount) };
+}
+

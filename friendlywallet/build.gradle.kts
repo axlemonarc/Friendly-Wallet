@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.friendlywallet"
-version = (findProperty("pluginVersion") as String?) ?: "1.0.0"
+version = (findProperty("pluginVersion") as String?) ?: "1.1.0"
 
 repositories {
     mavenCentral()
@@ -39,7 +39,7 @@ tasks.jar {
 }
 
 tasks.shadowJar {
-    archiveFileName.set("FriendlyWallet.jar")
+    archiveFileName.set("FriendlyWallet-${project.version}.jar")
 }
 
 tasks.build {

@@ -64,14 +64,14 @@ public final class ProfileMenu {
                     boolean isSelf = viewer.getUniqueId().toString().equals(profile.uuid());
                     boolean isOp = viewer.hasPermission("friendlywallet.staff");
                     if (isSelf) {
-                        inv.setItem(40, MenuTheme.button(plugin, Material.BOOK,
+                        inv.setItem(53, MenuTheme.button(plugin, Material.BOOK,
                                 TextUtil.label(viewer, "my history", "#5CE1FF", true),
-                                List.of(TextUtil.label(viewer, "view your transactions", "#B0BEC5", false)),
+                                List.of(TextUtil.text("View your own transactions", "#B0BEC5")),
                                 "OPEN_HISTORY"));
                     } else if (isOp) {
-                        inv.setItem(40, MenuTheme.button(plugin, Material.SPYGLASS,
+                        inv.setItem(53, MenuTheme.button(plugin, Material.SPYGLASS,
                                 TextUtil.label(viewer, "staff ledger", "#FFD166", true),
-                                List.of(TextUtil.label(viewer, "op access: view player records", "#FFD166", false)),
+                                List.of(TextUtil.text("Op access: view player records", "#FFD166")),
                                 "STAFF_SEARCH_USER:" + profile.name()));
                     }
 

@@ -3,7 +3,7 @@ version: ${version}
 main: com.friendlywallet.FriendlyWallet
 api-version: '1.21'
 authors: [FriendlyNewEra]
-description: Wallet, tiered single-use banknotes, economy ledger, profiles, login streaks, and referrals for Paper 1.21.11.
+description: Wallet, stackable tiered banknotes, built-in Sell Shop, Daily Rewards, economy ledger, profiles, and referrals for Paper 1.21.11.
 
 softdepend:
   - ExcellentEconomy
@@ -15,7 +15,7 @@ softdepend:
 commands:
   friendlywallet:
     description: Open FriendlyWallet menu or manage wallet records
-    usage: /friendlywallet [withdraw|history|directory|profile|refer|staff|give|reload]
+    usage: /friendlywallet [withdraw|sell|daily|history|directory|profile|refer|staff|give|reload]
     aliases:
       - fw
 
@@ -28,6 +28,12 @@ permissions:
     default: true
   friendlywallet.deposit:
     description: Redeem banknotes into balances
+    default: true
+  friendlywallet.sell:
+    description: Use FriendlyWallet's built-in Sell Shop (/fw sell)
+    default: true
+  friendlywallet.daily:
+    description: Claim FriendlyWallet Daily Rewards (/fw daily)
     default: true
   friendlywallet.refer:
     description: Use /fw refer <player>

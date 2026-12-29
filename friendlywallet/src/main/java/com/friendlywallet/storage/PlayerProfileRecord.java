@@ -20,6 +20,7 @@ public record PlayerProfileRecord(
         long blocksMined,
         int loginStreak,
         String lastLoginDate,
+        String lastClaimDate,
         String referredBy,
         int referralCount
 ) {

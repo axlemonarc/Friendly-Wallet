@@ -2,16 +2,20 @@ package com.friendlywallet.listener;
 
 import com.friendlywallet.FriendlyWallet;
 import com.friendlywallet.currency.CurrencyConfig;
+import com.friendlywallet.gui.DailyMenu;
 import com.friendlywallet.gui.DirectoryMenu;
 import com.friendlywallet.gui.HistoryMenu;
 import com.friendlywallet.gui.HomeMenu;
 import com.friendlywallet.gui.MenuHolder;
 import com.friendlywallet.gui.MenuTheme;
 import com.friendlywallet.gui.ProfileMenu;
+import com.friendlywallet.gui.SellMenu;
 import com.friendlywallet.gui.StaffMenu;
 import com.friendlywallet.gui.WithdrawMenu;
 import com.friendlywallet.util.AmountUtil;
 import com.friendlywallet.util.TextUtil;
+import org.bukkit.Bukkit;
+import org.bukkit.Material;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -52,6 +56,18 @@ public final class MenuListener implements Listener {
             case "PAGE_PREV" -> handlePage(player, holder, -1);
             case "PAGE_NEXT" -> handlePage(player, holder, 1);
             case "OPEN_WITHDRAW" -> WithdrawMenu.openCurrencySelect(player);
+            case "OPEN_SELL" -> SellMenu.open(player, "ores");
+            case "OPEN_DAILY" -> DailyMenu.open(player);
+            case "SELL_HAND" -> {
+                plugin.getSellManager().sellHand(player);
+                SellMenu.open(player, holder.currencyId());
+            }
+            case "CLAIM_DAILY" -> plugin.getDatabase().fetchProfileAsync(player.getUniqueId().toString())
+                    .thenAccept(profile -> Bukkit.getScheduler().runTask(plugin, () -> {
+                        if (!player.isOnline()) return;
+                        plugin.getDailyRewardManager().claim(player, profile);
+                        DailyMenu.open(player);
+                    }));
             case "OPEN_HISTORY" -> HistoryMenu.open(player, "all", null, null, 0);
             case "OPEN_DIRECTORY" -> DirectoryMenu.open(player, null, 0);
             case "OPEN_MY_PROFILE" -> ProfileMenu.openBalances(player, player.getUniqueId().toString());
@@ -71,7 +87,7 @@ public final class MenuListener implements Listener {
                     "player name", holder.searchQuery(), 32,
                     query -> DirectoryMenu.open(player, query, 0));
             case "STAFF_SEARCH" -> plugin.getDialogManager().promptText(
-                    player, "search staff records", "Player name, source, reason, or note ID (blank = all).",
+                    player, "search staff records", "Player name, source, reason, or legacy note ID (blank = all).",
                     "search query", holder.searchQuery(), 48,
                     query -> StaffMenu.open(player, query, holder.fromEpoch(), holder.toEpoch(), 0));
             default -> handlePrefixed(player, action);
@@ -99,7 +115,7 @@ public final class MenuListener implements Listener {
             plugin.getDialogManager().promptText(
                     player,
                     "withdraw " + c.name().toLowerCase(),
-                    "Enter amount (supports shorthand like 1k, 2.5k). Auto-splits into unique notes.",
+                    "Enter amount (supports shorthand like 1k, 2.5k). Auto-splits into stackable notes.",
                     "amount",
                     "",
                     16,
@@ -113,6 +129,21 @@ public final class MenuListener implements Listener {
                         plugin.executeWithdraw(player, c, (int) parsed.getAsLong(),
                                 plugin.getConfig().getBoolean("notes.auto-split-notes", true));
                     });
+        } else if (action.startsWith("SELL_ALL:")) {
+            String catId = action.substring("SELL_ALL:".length());
+            plugin.getSellManager().sellAll(player);
+            SellMenu.open(player, catId);
+        } else if (action.startsWith("SELL_CAT:")) {
+            SellMenu.open(player, action.substring("SELL_CAT:".length()));
+        } else if (action.startsWith("SELL_MAT:")) {
+            String[] parts = action.split(":");
+            if (parts.length == 3) {
+                Material mat = Material.matchMaterial(parts[1]);
+                if (mat != null) {
+                    plugin.getSellManager().sellMaterial(player, mat);
+                }
+                SellMenu.open(player, parts[2]);
+            }
         } else if (action.startsWith("OPEN_PROFILE:")) {
             ProfileMenu.openBalances(player, action.substring("OPEN_PROFILE:".length()));
         } else if (action.startsWith("PROFILE_STATS:")) {

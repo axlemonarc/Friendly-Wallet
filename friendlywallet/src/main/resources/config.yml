@@ -37,6 +37,34 @@ login-streak:
   enabled: true
   notify-on-join: true
 
+daily-rewards:
+  enabled: true
+  notify-on-join: true
+  milestone-30-day-bonus: 250.0
+  # Balanced 7-day repeating cycle (direct wallet deposit, 0% tax)
+  days:
+    "1":
+      aurels: 50.0
+      xp: 15
+    "2":
+      aurels: 75.0
+      xp: 20
+    "3":
+      aurels: 100.0
+      xp: 30
+    "4":
+      aurels: 150.0
+      xp: 40
+    "5":
+      aurels: 200.0
+      xp: 50
+    "6":
+      aurels: 300.0
+      xp: 75
+    "7":
+      aurels: 500.0
+      xp: 120
+
 referrals:
   enabled: true
   # Set to > 0 to grant Aurels automatically when a new player runs /fw refer <player>
@@ -307,6 +335,7 @@ currencies:
 # ── NOTES ──────────────────────────────────────────────────────────
 notes:
   type-label: "Note"
+  issuer: "Friendly: New Era"
   right-click-deposit: true
   auto-split-notes: true
   allow-splitting: true
@@ -323,9 +352,8 @@ limits:
   withdraw-cooldown-seconds: 0
   deposit-cooldown-seconds: 0
   max-held-value: 0
-  # Because every note has a unique ID (stack size 1), 36 prevents massive ground spills.
-  # Raise this up to 500 only if you want large auto-split withdrawals to drop excess notes.
-  max-notes-per-withdraw: 36
+  # Notes stack up to 64, so 512 notes fits in just 8 inventory slots.
+  max-notes-per-withdraw: 512
 
 # ── SOUNDS ─────────────────────────────────────────────────────────
 sounds:

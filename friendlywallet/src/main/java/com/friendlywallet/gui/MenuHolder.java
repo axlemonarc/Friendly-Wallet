@@ -9,6 +9,8 @@ public final class MenuHolder implements InventoryHolder {
         HOME,
         WITHDRAW_SELECT,
         WITHDRAW_DETAIL,
+        SELL,
+        DAILY,
         HISTORY,
         DIRECTORY,
         PROFILE_BALANCES,

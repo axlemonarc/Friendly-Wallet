@@ -37,14 +37,39 @@ public final class PlayerLifecycleListener implements Listener {
 
         plugin.getDatabase().recordJoinAndStreakAsync(
                 p.getUniqueId(), p.getName(), p.getFirstPlayed(), bal, xp, zone, streakOn
-        ).thenAccept(streak -> {
-            if (!streakOn || !plugin.getConfig().getBoolean("login-streak.notify-on-join", true)) return;
-            Bukkit.getScheduler().runTaskLater(plugin, () -> {
-                if (p.isOnline()) {
-                    TextUtil.send(p, "Daily login streak: " + streak + (streak == 1 ? " day!" : " days!"), "#FFD166");
+        ).thenAccept(streak -> Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            if (!p.isOnline()) return;
+
+            // Migrate any verified legacy v1.0 unique-ID notes into stackable 1.1.0 notes when expiry is disabled
+            boolean migrated = false;
+            org.bukkit.inventory.ItemStack[] contents = p.getInventory().getStorageContents();
+            for (org.bukkit.inventory.ItemStack item : contents) {
+                if (item != null && plugin.getNoteValidator().migrateLegacyToStackable(item, p)) {
+                    migrated = true;
                 }
-            }, 40L);
-        });
+            }
+            if (migrated) {
+                p.getInventory().setStorageContents(contents);
+            }
+
+            if (streakOn && plugin.getConfig().getBoolean("login-streak.notify-on-join", true)) {
+                TextUtil.send(p, "Daily login streak: " + streak + (streak == 1 ? " day!" : " days!"), "#FFD166");
+            }
+
+            if (plugin.getConfig().getBoolean("daily-rewards.enabled", true)
+                    && plugin.getConfig().getBoolean("daily-rewards.notify-on-join", true)) {
+                plugin.getDatabase().fetchProfileAsync(p.getUniqueId().toString()).thenAccept(profile -> {
+                    if (profile == null) return;
+                    if (!plugin.getDailyRewardManager().statusOf(profile).claimedToday()) {
+                        Bukkit.getScheduler().runTask(plugin, () -> {
+                            if (p.isOnline()) {
+                                TextUtil.send(p, "Your daily reward is ready! Open /fw daily to claim it.", "#55FF88");
+                            }
+                        });
+                    }
+                });
+            }
+        }, 40L));
     }
 
     @EventHandler

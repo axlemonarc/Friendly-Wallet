@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   BookOpen,
+  CalendarCheck,
   Clock,
   Coins,
   Compass,
@@ -10,10 +11,14 @@ import {
   Flame,
   Footprints,
   Gem,
+  Gift,
   MapPin,
+  Pickaxe,
+  Repeat,
   Search,
   Shield,
   Sparkles,
+  Store,
   Sword,
   Users,
   X,
@@ -21,24 +26,30 @@ import {
 import {
   autoSplitDenominations,
   calculateDepositTax,
-  formatNoteIdSeed,
+  calculateSellPayout,
   formatNumber,
+  getDailyReward,
   parseShorthandAmount,
   toSmallCaps,
   totalNotesCount,
 } from '../lib/economy';
 import {
   AUREL_TIERS,
+  DAILY_REWARDS,
   SAMPLE_PLAYERS,
   SAMPLE_TXS,
+  SELL_ITEMS,
   XP_TIERS,
   type SamplePlayer,
+  type SellShopItem,
 } from '../lib/sampleData';
 
 type Screen =
   | 'HOME'
   | 'WITHDRAW_SELECT'
   | 'WITHDRAW_DETAIL'
+  | 'SELL'
+  | 'DAILY'
   | 'HISTORY'
   | 'DIRECTORY'
   | 'PROFILE_BALANCES'
@@ -70,6 +81,8 @@ interface SlotDef {
 export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
   const [screen, setScreen] = useState<Screen>('HOME');
   const [currency, setCurrency] = useState<'coins' | 'xp'>('coins');
+  const [sellCategory, setSellCategory] = useState<'ores' | 'drops'>('ores');
+  const [sellInventory, setSellInventory] = useState<SellShopItem[]>(SELL_ITEMS);
   const [selectedUuid, setSelectedUuid] = useState<string>('a01');
   const [historyFilter, setHistoryFilter] = useState<'all' | 'coins' | 'xp'>('all');
   const [historyDate, setHistoryDate] = useState('');
@@ -82,14 +95,16 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
   const [dialogInput, setDialogInput] = useState('');
   const [balanceAurel, setBalanceAurel] = useState(14820);
   const [balanceXp, setBalanceXp] = useState(2450);
+  const [streak] = useState(14);
+  const [claimedToday, setClaimedToday] = useState(false);
+  const [oresSold, setOresSold] = useState(1842);
+  const [biggestSale, setBiggestSale] = useState(2560);
 
   const fmt = (text: string) => toSmallCaps(text, smallCaps);
   const activePlayer: SamplePlayer =
     SAMPLE_PLAYERS.find((p) => p.uuid === selectedUuid) ?? SAMPLE_PLAYERS[0];
 
-  const notify = (msg: string) => {
-    setToast(msg);
-  };
+  const notify = (msg: string) => setToast(msg);
 
   const openDialog = (cfg: DialogState) => {
     setDialogInput(cfg.initial);
@@ -105,14 +120,62 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
     }
     const breakdown = split ? autoSplitDenominations(rawVal, denoms) : [{ value: rawVal, count: 1 }];
     const count = totalNotesCount(breakdown);
-    if (count > 36) {
-      notify(`Blocked: ${count} unique notes exceeds max-notes-per-withdraw (36).`);
+    if (count > 512) {
+      notify(`Blocked: ${count} notes exceeds max-notes-per-withdraw (512).`);
       return;
     }
     if (cur === 'coins') setBalanceAurel((b) => b - rawVal);
     else setBalanceXp((b) => b - rawVal);
     const summary = breakdown.map((b) => `${b.count}×${cur === 'coins' ? '$' : ''}${b.value}`).join(', ');
-    notify(`Withdrew ${cur === 'coins' ? '$' + formatNumber(rawVal) : rawVal + ' XP'} → ${count} unique note(s): ${summary}`);
+    notify(
+      `Withdrew ${cur === 'coins' ? '$' + formatNumber(rawVal) : rawVal + ' XP'} → ${count} stackable ${
+        count === 1 ? 'note' : 'notes'
+      }: ${summary}`,
+    );
+  };
+
+  const executeSale = (onlyId?: string, handOnly = false) => {
+    const targets = sellInventory.filter((item) => {
+      if (item.owned <= 0) return false;
+      if (onlyId) return item.id === onlyId;
+      if (handOnly) return item.category === sellCategory;
+      return true;
+    });
+    const chosen = handOnly ? targets.slice(0, 1) : targets;
+    if (chosen.length === 0) {
+      notify(onlyId ? 'None of that item left in your inventory.' : 'No sellable ores or drops left in inventory.');
+      return;
+    }
+    const summary = calculateSellPayout(
+      chosen.map((c) => ({ qty: c.owned, unitPrice: c.unitPrice, countsAsOre: c.countsAsOre })),
+    );
+    const soldIds = new Set(chosen.map((c) => c.id));
+    setSellInventory((prev) => prev.map((it) => (soldIds.has(it.id) ? { ...it, owned: 0 } : it)));
+    setBalanceAurel((b) => Math.round((b + summary.totalPayout) * 100) / 100);
+    if (summary.oresSold > 0) setOresSold((o) => o + summary.oresSold);
+    if (summary.totalPayout > biggestSale) setBiggestSale(summary.totalPayout);
+    const label =
+      chosen.length === 1
+        ? `Sold ${chosen[0].owned}× ${chosen[0].id}`
+        : `Sold ${summary.totalItems} items (${chosen.length} types)`;
+    notify(`${label} → +$${formatNumber(summary.totalPayout)}`);
+  };
+
+  const claimDaily = () => {
+    if (claimedToday) {
+      notify('You already claimed today’s reward! Next reset at midnight EST.');
+      return;
+    }
+    const reward = getDailyReward(streak, 250);
+    const totalAurels = reward.aurels + reward.milestoneBonus;
+    setClaimedToday(true);
+    setBalanceAurel((b) => b + totalAurels);
+    setBalanceXp((x) => x + reward.xp);
+    notify(
+      `Claimed Day ${reward.day} reward: +$${formatNumber(totalAurels)} & +${reward.xp} XP${
+        reward.isMilestone ? ' (Includes 30-day milestone bonus!)' : ''
+      }!`,
+    );
   };
 
   const goBack = () => {
@@ -200,6 +263,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       },
       ariaLabel: 'My player head and balances',
     });
+    // Row 2: primary actions (20, 22, 24)
     slotMap.set(20, {
       slot: 20,
       label: 'withdraw',
@@ -208,50 +272,65 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       border: '#5CE1FF',
       icon: <Coins className="h-4 w-4 text-[#5CE1FF]" />,
       lore: [
-        { text: 'Turn balance into unique banknotes', color: '#B0BEC5' },
-        { text: 'Supports Aurel (15% dep. tax) & XP', color: '#7DF9FF' },
+        { text: 'Turn balances into stackable notes', color: '#B0BEC5', plain: true },
+        { text: 'Aurel (15% dep. tax) & Experience', color: '#7DF9FF', plain: true },
       ],
       onClick: () => setScreen('WITHDRAW_SELECT'),
       ariaLabel: 'Open Withdraw menu',
     });
     slotMap.set(22, {
       slot: 22,
+      label: 'sell shop',
+      accent: '#55FF88',
+      bg: '#0E2B1E',
+      border: '#55FF88',
+      icon: <Store className="h-4 w-4 text-[#55FF88]" />,
+      lore: [
+        { text: 'Sell ores & drops right here', color: '#B0BEC5', plain: true },
+        { text: 'Updates sales stats & ledger', color: '#A5F3FF', plain: true },
+      ],
+      onClick: () => setScreen('SELL'),
+      ariaLabel: 'Open Sell Shop',
+    });
+    slotMap.set(24, {
+      slot: 24,
+      label: 'daily',
+      accent: '#FFD166',
+      bg: '#2A2310',
+      border: '#FFD166',
+      icon: <Gift className="h-4 w-4 text-[#FFD166]" />,
+      lore: [
+        { text: '7-day streak reward track', color: '#B0BEC5', plain: true },
+        { text: 'Direct Aurel & XP payouts', color: '#55FF88', plain: true },
+      ],
+      onClick: () => setScreen('DAILY'),
+      ariaLabel: 'Open Daily Rewards',
+    });
+    // Row 3: ledger & community (29, 31, 33) — 3x2 centered grid with zero gap for everyone!
+    slotMap.set(29, {
+      slot: 29,
       label: 'history',
       accent: '#7DF9FF',
       bg: '#0F2536',
       border: '#7DF9FF',
       icon: <BookOpen className="h-4 w-4 text-[#7DF9FF]" />,
       lore: [
-        { text: 'Your personal ledger', color: '#B0BEC5' },
-        { text: 'Filter by date & currency', color: '#A5F3FF' },
+        { text: 'Your personal ledger', color: '#B0BEC5', plain: true },
+        { text: 'Filter by date & currency', color: '#A5F3FF', plain: true },
       ],
       onClick: () => setScreen('HISTORY'),
       ariaLabel: 'Open History menu',
     });
-    slotMap.set(24, {
-      slot: 24,
-      label: 'directory',
-      accent: '#A5F3FF',
-      bg: '#102436',
-      border: '#A5F3FF',
-      icon: <Users className="h-4 w-4 text-[#A5F3FF]" />,
-      lore: [
-        { text: 'Every joined player', color: '#B0BEC5' },
-        { text: 'Sorted richest first by Aurel', color: '#5CE1FF' },
-      ],
-      onClick: () => setScreen('DIRECTORY'),
-      ariaLabel: 'Open Directory menu',
-    });
-    slotMap.set(30, {
-      slot: 30,
+    slotMap.set(31, {
+      slot: 31,
       label: 'my profile',
       accent: '#FFFFFF',
       bg: '#142230',
       border: '#94A3B8',
       icon: <Compass className="h-4 w-4 text-white" />,
       lore: [
-        { text: 'Balances, login streak & referrals', color: '#B0BEC5' },
-        { text: 'Click stats for full breakdown', color: '#A5F3FF' },
+        { text: 'Balances, streak & referrals', color: '#B0BEC5', plain: true },
+        { text: 'Click stats for full breakdown', color: '#A5F3FF', plain: true },
       ],
       onClick: () => {
         setSelectedUuid('a01');
@@ -259,9 +338,24 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       },
       ariaLabel: 'Open My Profile',
     });
+    slotMap.set(33, {
+      slot: 33,
+      label: 'directory',
+      accent: '#A5F3FF',
+      bg: '#102436',
+      border: '#A5F3FF',
+      icon: <Users className="h-4 w-4 text-[#A5F3FF]" />,
+      lore: [
+        { text: 'Browse every joined player', color: '#B0BEC5', plain: true },
+        { text: 'Sorted richest first', color: '#5CE1FF', plain: true },
+      ],
+      onClick: () => setScreen('DIRECTORY'),
+      ariaLabel: 'Open Directory menu',
+    });
+    // Staff Records tucked cleanly into bottom-right slot 53 (no hole in the 3x2 grid)
     if (isOp) {
-      slotMap.set(32, {
-        slot: 32,
+      slotMap.set(53, {
+        slot: 53,
         label: 'staff',
         accent: '#FFD166',
         bg: '#2A2310',
@@ -269,7 +363,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
         icon: <Shield className="h-4 w-4 text-[#FFD166]" />,
         lore: [
           { text: 'Op-only audit records', color: '#FFD166' },
-          { text: 'Search by player, source, or note ID', color: '#B0BEC5' },
+          { text: 'Search by player, source or reason', color: '#B0BEC5', plain: true },
         ],
         onClick: () => setScreen('STAFF'),
         ariaLabel: 'Open Staff Records',
@@ -324,7 +418,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
     });
   } else if (screen === 'WITHDRAW_DETAIL') {
     const tiers = currency === 'coins' ? AUREL_TIERS : XP_TIERS;
-    const denomSlots = currency === 'coins' ? [20, 21, 22, 23, 24, 30, 31, 32] : [20, 21, 23, 24];
+    const denomSlots = currency === 'coins' ? [19, 21, 23, 25, 28, 30, 32, 34] : [19, 21, 23, 25];
     slotMap.set(4, {
       slot: 4,
       label: currency === 'coins' ? `$${formatNumber(balanceAurel)}` : `${formatNumber(balanceXp)} XP`,
@@ -334,7 +428,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       icon: <Coins className="h-4 w-4" style={{ color: currency === 'coins' ? '#5CE1FF' : '#55FF99' }} />,
       lore: [
         { text: currency === 'coins' ? 'Aurel Wallet (15% deposit tax)' : 'Experience Wallet (0% tax)', color: '#FFFFFF', plain: true },
-        { text: 'Every withdrawn note gets a unique ID', color: '#A5F3FF' },
+        { text: 'Stackable notes (up to 64)', color: '#A5F3FF', plain: true },
       ],
       ariaLabel: 'Wallet balance summary',
     });
@@ -353,11 +447,11 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
         lore: [
           { text: `${formattedVal} ${fmt(billName)}`, color: tier.nameColor, bold: true, plain: true },
           { text: tier.label, color: tier.titleColor, bold: true },
-          { text: tier.flavor, color: '#B0BEC5' },
+          { text: tier.flavor, color: '#B0BEC5', plain: true },
           ...(tax && tax.taxAmount > 0
             ? [{ text: `Redeems: $${tax.net} (-$${tax.taxAmount} tax)`, color: '#FF6B6B', plain: true }]
             : [{ text: 'Redeems: Full value (0% tax)', color: '#55FF88', plain: true }]),
-          { text: 'Click to withdraw 1 unique note', color: tier.borderColor, bold: true },
+          { text: 'Click to withdraw', color: tier.borderColor, bold: true },
         ],
         onClick: () => submitWithdraw(currency, tier.value, false),
         ariaLabel: `Withdraw ${tier.value} ${currency}`,
@@ -372,13 +466,13 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       icon: <Search className="h-4 w-4 text-[#7DF9FF]" />,
       lore: [
         { text: 'Opens Paper 1.21.11 Dialog', color: '#7DF9FF', plain: true },
-        { text: 'Supports shorthand like 1.25k', color: '#B0BEC5' },
-        { text: 'Auto-splits into tiered notes', color: '#A5F3FF' },
+        { text: 'Supports shorthand like 1.25k', color: '#B0BEC5', plain: true },
+        { text: 'Auto-splits into stackable notes', color: '#A5F3FF', plain: true },
       ],
       onClick: () =>
         openDialog({
           title: `Withdraw ${currency === 'coins' ? 'Aurels' : 'Experience'}`,
-          description: 'Enter a whole amount (supports shorthand like 1k or 2.5k). Auto-splits into unique-ID notes.',
+          description: 'Enter a whole amount (supports shorthand like 1k or 2.5k). Auto-splits into stackable notes.',
           label: 'Amount',
           initial: currency === 'coins' ? '1250' : '70',
           placeholder: 'e.g. 1250 or 1.25k',
@@ -401,15 +495,179 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       border: '#55FF88',
       icon: <Sparkles className="h-4 w-4 text-[#55FF88]" />,
       lore: [
-        { text: 'Simulates redeeming a $100 note', color: '#B0BEC5' },
-        { text: '100 (-15 tax) → +85 Aurels', color: '#55FF88', plain: true },
+        { text: 'Simulates Shift+Right-Click stack redeem', color: '#B0BEC5', plain: true },
+        { text: '5× $100 (-$75 tax) → +$425 Aurels', color: '#55FF88', plain: true },
       ],
       onClick: () => {
-        const tax = calculateDepositTax(100, 15);
+        const tax = calculateDepositTax(500, 15);
         setBalanceAurel((b) => b + tax.net);
-        notify(`Redeemed $100 (-$${tax.taxAmount} tax) → +$${tax.net} [FW-4C8A-19D2]`);
+        notify(`Redeemed 5× $100 (-$${tax.taxAmount} tax) → +$${tax.net} in 1 ledger row.`);
       },
-      ariaLabel: 'Redeem sample banknote',
+      ariaLabel: 'Redeem sample banknote stack',
+    });
+  } else if (screen === 'SELL') {
+    const visibleItems = sellInventory.filter((i) => i.category === sellCategory);
+    const sellSlots = [10, 11, 12, 13, 14, 15, 16, 19, 20, 21, 22, 23, 24, 25, 28, 29, 30, 31, 32, 33, 34];
+
+    slotMap.set(3, {
+      slot: 3,
+      label: `$${formatNumber(balanceAurel)}`,
+      accent: '#5CE1FF',
+      bg: '#0E2438',
+      border: '#5CE1FF',
+      icon: <Coins className="h-4 w-4 text-[#5CE1FF]" />,
+      lore: [
+        { text: 'Wallet Balance', color: '#5CE1FF', bold: true },
+        { text: `$${formatNumber(balanceAurel)}`, color: '#FFFFFF', plain: true },
+      ],
+      ariaLabel: 'Wallet balance',
+    });
+    slotMap.set(4, {
+      slot: 4,
+      label: sellCategory === 'ores' ? 'ores' : 'drops',
+      accent: sellCategory === 'ores' ? '#7DF9FF' : '#A5F3FF',
+      bg: '#122234',
+      border: sellCategory === 'ores' ? '#7DF9FF' : '#A5F3FF',
+      icon: <Pickaxe className="h-4 w-4 text-[#7DF9FF]" />,
+      lore: [
+        { text: sellCategory === 'ores' ? 'Ores & Minerals' : 'Mob Drops', color: '#FFFFFF', bold: true },
+        { text: 'Plain items only (skips notes & tools)', color: '#B0BEC5', plain: true },
+        { text: 'Click any item to sell all', color: '#7DF9FF' },
+      ],
+      ariaLabel: 'Sell Shop category',
+    });
+    slotMap.set(5, {
+      slot: 5,
+      label: 'sell hand',
+      accent: '#FFD166',
+      bg: '#2A2310',
+      border: '#FFD166',
+      icon: <Store className="h-4 w-4 text-[#FFD166]" />,
+      lore: [
+        { text: 'Sells the stack in your main hand', color: '#B0BEC5', plain: true },
+        { text: 'Click to sell hand', color: '#FFD166', bold: true },
+      ],
+      onClick: () => executeSale(undefined, true),
+      ariaLabel: 'Sell hand stack',
+    });
+
+    visibleItems.forEach((item, idx) => {
+      const slot = sellSlots[idx];
+      if (slot === undefined) return;
+      const payout = Math.round(item.owned * item.unitPrice * 100) / 100;
+      slotMap.set(slot, {
+        slot,
+        label: item.owned > 0 ? `×${item.owned}` : '0',
+        accent: item.owned > 0 ? '#55FF88' : '#64748B',
+        bg: item.owned > 0 ? '#0F2520' : '#0B121C',
+        border: item.owned > 0 ? '#55FF88' : '#334155',
+        icon: <Gem className="h-3.5 w-3.5" style={{ color: item.owned > 0 ? '#5CE1FF' : '#475569' }} />,
+        lore: [
+          { text: item.name, color: item.owned > 0 ? '#FFFFFF' : '#B0BEC5', bold: true, plain: true },
+          { text: `Price: $${formatNumber(item.unitPrice)} each`, color: '#5CE1FF', plain: true },
+          { text: `In inventory: ${item.owned}`, color: item.owned > 0 ? '#55FF88' : '#B0BEC5', plain: true },
+          ...(item.owned > 0
+            ? [{ text: `Payout: $${formatNumber(payout)}`, color: '#55FF88', plain: true }]
+            : []),
+          { text: item.owned > 0 ? 'Click to sell all' : 'None in inventory', color: item.owned > 0 ? '#55FF88' : '#B0BEC5' },
+        ],
+        onClick: () => executeSale(item.id, false),
+        ariaLabel: `Sell ${item.name}`,
+      });
+    });
+
+    slotMap.set(39, {
+      slot: 39,
+      label: 'sell all',
+      accent: '#55FF88',
+      bg: '#0E2B1E',
+      border: '#55FF88',
+      icon: <Sparkles className="h-4 w-4 text-[#55FF88]" />,
+      lore: [
+        { text: 'Sells every sellable ore & drop', color: '#B0BEC5', plain: true },
+        { text: 'in your inventory at once', color: '#B0BEC5', plain: true },
+      ],
+      onClick: () => executeSale(),
+      ariaLabel: 'Sell all sellable items',
+    });
+    slotMap.set(41, {
+      slot: 41,
+      label: sellCategory === 'ores' ? 'drops →' : 'ores →',
+      accent: '#7DF9FF',
+      bg: '#10283D',
+      border: '#7DF9FF',
+      icon: <Repeat className="h-4 w-4 text-[#7DF9FF]" />,
+      lore: [
+        {
+          text: `Switch to ${sellCategory === 'ores' ? 'Mob Drops' : 'Ores & Minerals'}`,
+          color: '#FFFFFF',
+          plain: true,
+        },
+      ],
+      onClick: () => setSellCategory((c) => (c === 'ores' ? 'drops' : 'ores')),
+      ariaLabel: 'Switch sell category',
+    });
+  } else if (screen === 'DAILY') {
+    const cycleDay = ((streak - 1) % 7) + 1;
+    const daySlots = [19, 20, 21, 22, 23, 24, 25];
+
+    slotMap.set(4, {
+      slot: 4,
+      label: `${streak}d`,
+      accent: '#FFD166',
+      bg: '#2A2310',
+      border: '#FFD166',
+      icon: <Flame className="h-4 w-4 text-[#FFD166]" />,
+      lore: [
+        { text: `Login Streak: ${streak} days`, color: '#FFD166', bold: true, plain: true },
+        { text: `Cycle Day ${cycleDay} of 7`, color: '#A5F3FF', plain: true },
+        { text: 'Every 30-day streak adds +$250 bonus!', color: '#55FF88', plain: true },
+      ],
+      ariaLabel: 'Login streak summary',
+    });
+
+    DAILY_REWARDS.forEach((tier, idx) => {
+      const slot = daySlots[idx];
+      const past = tier.day < cycleDay || (tier.day === cycleDay && claimedToday);
+      const readyNow = tier.day === cycleDay && !claimedToday;
+      slotMap.set(slot, {
+        slot,
+        label: `day ${tier.day}`,
+        accent: past ? '#55FF88' : readyNow ? '#FFD166' : '#B0BEC5',
+        bg: past ? '#0E281B' : readyNow ? '#33290E' : '#101A28',
+        border: past ? '#55FF88' : readyNow ? '#FFD166' : '#334155',
+        icon: past ? (
+          <CalendarCheck className="h-4 w-4 text-[#55FF88]" />
+        ) : (
+          <Gift className="h-4 w-4" style={{ color: readyNow ? '#FFD166' : '#64748B' }} />
+        ),
+        lore: [
+          { text: `Day ${tier.day}`, color: past ? '#55FF88' : readyNow ? '#FFD166' : '#FFFFFF', bold: true },
+          { text: `» +$${tier.aurels}`, color: '#5CE1FF', plain: true },
+          { text: `» +${tier.xp} XP`, color: '#55FF99', plain: true },
+          ...(tier.day === 7
+            ? [{ text: '» 30d streak bonus: +$250', color: '#FFD166', plain: true }]
+            : []),
+          { text: past ? 'Claimed' : readyNow ? 'Ready to claim!' : 'Locked', color: past ? '#55FF88' : readyNow ? '#FFD166' : '#B0BEC5' },
+        ],
+        onClick: readyNow ? claimDaily : undefined,
+        ariaLabel: `Day ${tier.day} daily reward`,
+      });
+    });
+
+    slotMap.set(31, {
+      slot: 31,
+      label: claimedToday ? 'claimed' : 'claim',
+      accent: claimedToday ? '#B0BEC5' : '#55FF88',
+      bg: claimedToday ? '#17202C' : '#0E2B1E',
+      border: claimedToday ? '#475569' : '#55FF88',
+      icon: <Sparkles className="h-4 w-4" style={{ color: claimedToday ? '#64748B' : '#55FF88' }} />,
+      lore: [
+        { text: claimedToday ? 'Already claimed today' : 'Claim today’s reward', color: claimedToday ? '#B0BEC5' : '#55FF88', bold: true },
+        { text: claimedToday ? 'Resets at midnight (America/New_York)' : 'Direct wallet payout · 0% tax', color: '#A5F3FF', plain: true },
+      ],
+      onClick: claimDaily,
+      ariaLabel: 'Claim today daily reward',
     });
   } else if (screen === 'HISTORY') {
     slotMap.set(2, {
@@ -438,7 +696,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       bg: '#122233',
       border: '#5CE1FF',
       icon: <BookOpen className="h-4 w-4 text-white" />,
-      lore: [{ text: 'Personal history only — never visible to non-ops', color: '#A5F3FF' }],
+      lore: [{ text: 'Personal history only — never visible to non-ops', color: '#A5F3FF', plain: true }],
       ariaLabel: 'History page summary',
     });
     slotMap.set(6, {
@@ -448,7 +706,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       bg: '#102437',
       border: '#5CE1FF',
       icon: <Filter className="h-4 w-4 text-[#5CE1FF]" />,
-      lore: [{ text: 'Click to cycle all / coins / xp', color: '#B0BEC5' }],
+      lore: [{ text: 'Click to cycle all / coins / xp', color: '#B0BEC5', plain: true }],
       onClick: () => setHistoryFilter((c) => (c === 'all' ? 'coins' : c === 'coins' ? 'xp' : 'all')),
       ariaLabel: 'Cycle currency filter',
     });
@@ -468,7 +726,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
           { text: `Balance: ${formatNumber(tx.before)} → ${formatNumber(tx.after)}`, color: '#FFFFFF', plain: true },
           { text: `Source: ${tx.source}`, color: '#5CE1FF', plain: true },
           { text: `Reason: ${tx.reason}`, color: '#A5F3FF', plain: true },
-          ...(tx.noteId ? [{ text: `Note ID: ${tx.noteId}`, color: '#7DF9FF', plain: true }] : []),
+          ...(tx.noteId ? [{ text: `Legacy Note ID: ${tx.noteId}`, color: '#7DF9FF', plain: true }] : []),
         ],
         ariaLabel: `Transaction ${tx.id}`,
       });
@@ -500,7 +758,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       bg: '#122233',
       border: '#5CE1FF',
       icon: <Users className="h-4 w-4 text-white" />,
-      lore: [{ text: 'Sorted by main currency (Aurel)', color: '#5CE1FF' }],
+      lore: [{ text: 'Sorted by main currency (Aurel)', color: '#5CE1FF', plain: true }],
       ariaLabel: 'Sorted richest first',
     });
     const slots = [10, 11, 12, 13, 14, 15, 16];
@@ -514,8 +772,8 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
         icon: <span className="text-[11px] font-bold text-[#A5F3FF]">{p.name.slice(0, 2).toUpperCase()}</span>,
         lore: [
           { text: `#${idx + 1} ${p.name}`, color: '#A5F3FF', bold: true, plain: true },
-          { text: `» $${formatNumber(p.aurels)}`, color: '#5CE1FF', plain: true },
-          { text: `» ${formatNumber(p.xp)} XP`, color: '#55FF99', plain: true },
+          { text: `» $${formatNumber(p.uuid === 'a01' ? balanceAurel : p.aurels)}`, color: '#5CE1FF', plain: true },
+          { text: `» ${formatNumber(p.uuid === 'a01' ? balanceXp : p.xp)} XP`, color: '#55FF99', plain: true },
           { text: 'Click to open profile', color: '#FFFFFF' },
         ],
         onClick: () => {
@@ -574,27 +832,28 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       icon: <FileText className="h-4 w-4 text-[#7DF9FF]" />,
       lore: [
         { text: 'Click to view extra stats', color: '#7DF9FF', bold: true },
-        { text: 'First joined, last seen, streak, referrals', color: '#B0BEC5' },
-        { text: 'Earned, spent, kills, distance', color: '#B0BEC5' },
+        { text: 'First joined, last seen, streak, referrals', color: '#B0BEC5', plain: true },
+        { text: 'Earned, spent, kills, distance, sales', color: '#B0BEC5', plain: true },
       ],
       onClick: () => setScreen('PROFILE_STATS'),
       ariaLabel: 'View extra player stats',
     });
+    // Moved cleanly to slot 53 matching HomeMenu's Staff Records position
     if (activePlayer.uuid === 'a01') {
-      slotMap.set(40, {
-        slot: 40,
+      slotMap.set(53, {
+        slot: 53,
         label: 'my history',
         accent: '#5CE1FF',
         bg: '#0F2536',
         border: '#5CE1FF',
         icon: <BookOpen className="h-4 w-4 text-[#5CE1FF]" />,
-        lore: [{ text: 'View your own transaction history', color: '#B0BEC5' }],
+        lore: [{ text: 'View your own transaction history', color: '#B0BEC5', plain: true }],
         onClick: () => setScreen('HISTORY'),
         ariaLabel: 'View my history',
       });
     } else if (isOp) {
-      slotMap.set(40, {
-        slot: 40,
+      slotMap.set(53, {
+        slot: 53,
         label: 'staff log',
         accent: '#FFD166',
         bg: '#2A2310',
@@ -609,6 +868,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       });
     }
   } else if (screen === 'PROFILE_STATS') {
+    const isSelf = activePlayer.uuid === 'a01';
     slotMap.set(4, {
       slot: 4,
       label: activePlayer.name.slice(0, 6),
@@ -622,15 +882,15 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
     const stats: Array<[number, string, string, string, React.ReactNode]> = [
       [11, 'first join', activePlayer.firstJoined, '#7DF9FF', <Clock className="h-4 w-4 text-[#7DF9FF]" />],
       [13, 'last seen', activePlayer.lastSeen, '#A5F3FF', <MapPin className="h-4 w-4 text-[#A5F3FF]" />],
-      [15, 'streak', `${activePlayer.streak}d`, '#FFD166', <Flame className="h-4 w-4 text-[#FFD166]" />],
+      [15, 'streak', `${isSelf ? streak : activePlayer.streak}d`, '#FFD166', <Flame className="h-4 w-4 text-[#FFD166]" />],
       [20, 'earned', `$${formatNumber(activePlayer.totalEarned)}`, '#55FF88', <Coins className="h-4 w-4 text-[#55FF88]" />],
       [22, 'spent', `$${formatNumber(activePlayer.totalSpent)}`, '#FF6B6B', <Coins className="h-4 w-4 text-[#FF6B6B]" />],
       [24, 'referrals', `${activePlayer.referrals}`, '#5CE1FF', <Users className="h-4 w-4 text-[#5CE1FF]" />],
       [29, 'mob kills', formatNumber(activePlayer.mobKills), '#FFFFFF', <Sword className="h-4 w-4 text-white" />],
       [31, 'pvp kills', formatNumber(activePlayer.playerKills), '#FF6B6B', <Sword className="h-4 w-4 text-[#FF6B6B]" />],
       [33, 'distance', `${activePlayer.distanceKm} km`, '#7DF9FF', <Footprints className="h-4 w-4 text-[#7DF9FF]" />],
-      [39, 'max sale', `$${formatNumber(activePlayer.biggestSale)}`, '#55FF88', <Gem className="h-4 w-4 text-[#55FF88]" />],
-      [41, 'ores sold', formatNumber(activePlayer.oresSold), '#5CE1FF', <Sparkles className="h-4 w-4 text-[#5CE1FF]" />],
+      [39, 'max sale', `$${formatNumber(isSelf ? biggestSale : activePlayer.biggestSale)}`, '#55FF88', <Gem className="h-4 w-4 text-[#55FF88]" />],
+      [41, 'ores sold', formatNumber(isSelf ? oresSold : activePlayer.oresSold), '#5CE1FF', <Sparkles className="h-4 w-4 text-[#5CE1FF]" />],
     ];
     for (const [slot, label, val, color, icon] of stats) {
       slotMap.set(slot, {
@@ -655,14 +915,14 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
       bg: '#2A2310',
       border: '#FFD166',
       icon: <Search className="h-4 w-4 text-[#FFD166]" />,
-      lore: [{ text: staffSearch ? `Query: ${staffSearch}` : 'Player, source, reason, or note ID', color: '#B0BEC5', plain: true }],
+      lore: [{ text: staffSearch ? `Query: ${staffSearch}` : 'Player, source, reason, or legacy ID', color: '#B0BEC5', plain: true }],
       onClick: () =>
         openDialog({
           title: 'Search Staff Records',
-          description: 'Filter global SQLite ledger by player name, source, reason, or FW-XXXX-XXXX note ID.',
+          description: 'Filter global SQLite ledger by player name, source, reason, or legacy note ID.',
           label: 'Query',
           initial: staffSearch,
-          placeholder: 'PrimeSeller or FW-4C8A',
+          placeholder: 'FriendlyWallet or DIAMOND',
           onSubmit: (v) => setStaffSearch(v.trim()),
         }),
       ariaLabel: 'Search staff records',
@@ -709,7 +969,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
           { text: `${tx.player} · ${pos ? '+' : ''}${tx.amount} ${tx.currency}`, color: pos ? '#55FF88' : '#FF6B6B', bold: true, plain: true },
           { text: `Source: ${tx.source}`, color: '#5CE1FF', plain: true },
           { text: `Reason: ${tx.reason}`, color: '#A5F3FF', plain: true },
-          ...(tx.noteId ? [{ text: `Note ID: ${tx.noteId}`, color: '#7DF9FF', plain: true }] : []),
+          ...(tx.noteId ? [{ text: `Legacy Note ID: ${tx.noteId}`, color: '#7DF9FF', plain: true }] : []),
         ],
         ariaLabel: `Audit record for ${tx.player}`,
       });
@@ -719,6 +979,8 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
   const tabs: Array<{ id: Screen; label: string }> = [
     { id: 'HOME', label: 'Home' },
     { id: 'WITHDRAW_SELECT', label: 'Withdraw' },
+    { id: 'SELL', label: 'Sell Shop' },
+    { id: 'DAILY', label: 'Daily' },
     { id: 'HISTORY', label: 'History' },
     { id: 'DIRECTORY', label: 'Directory' },
     { id: 'PROFILE_BALANCES', label: 'Profile' },
@@ -729,6 +991,8 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
     HOME: 'home',
     WITHDRAW_SELECT: 'withdraw',
     WITHDRAW_DETAIL: currency === 'coins' ? 'aurel notes' : 'xp notes',
+    SELL: 'sell shop',
+    DAILY: 'daily rewards',
     HISTORY: 'history',
     DIRECTORY: 'directory',
     PROFILE_BALANCES: 'profile',
@@ -772,7 +1036,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
               : 'bg-[#101A28] text-[#B0BEC5] ring-white/10'
           }`}
         >
-          Viewing as: {isOp ? 'Op (Staff Enabled)' : 'Regular Player'}
+          Viewing as: {isOp ? 'Op (Slot 53 Staff)' : 'Regular Player'}
         </button>
       </div>
 
@@ -841,8 +1105,12 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
           </div>
 
           {toast && (
-            <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-[#5CE1FF]/30 bg-[#0E2436]/80 px-3.5 py-2.5 text-xs text-[#A5F3FF]">
-              <span>{toast}</span>
+            <div className="mt-4 flex items-center justify-between gap-2 rounded-lg border border-[#5CE1FF]/30 bg-[#0E2436]/80 px-3.5 py-2.5 text-xs text-[#E2F1FF]">
+              <span>
+                <span className="fw-gradient-text font-bold">{fmt('FRIENDLY: NEW ERA')}</span>
+                <span className="mx-1.5 text-[#5CE1FF]">»</span>
+                <span>{toast}</span>
+              </span>
               <button
                 onClick={() => setToast(null)}
                 className="text-[#B0BEC5] hover:text-white"
@@ -880,7 +1148,7 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
               </div>
             ) : (
               <p className="text-xs leading-relaxed text-[#B0BEC5]">
-                Hover or click any slot in the chest menu to preview its exact Adventure lore, small-caps formatting, and Paper Dialog actions.
+                Hover or click any slot in the chest menu to preview its exact Adventure lore, small-caps formatting, Sell Shop payouts, and Daily Rewards.
               </p>
             )}
           </div>
@@ -895,13 +1163,17 @@ export function ChestSimulator({ smallCaps }: { smallCaps: boolean }) {
               <span className="font-mono text-[#55FF99]">{formatNumber(balanceXp)} XP</span>
             </div>
             <div className="flex justify-between">
-              <span>Sample Note ID</span>
-              <span className="font-mono text-[#7DF9FF]">{formatNoteIdSeed(42)}</span>
+              <span>Login Streak</span>
+              <span className="font-mono text-[#FFD166]">{streak} days</span>
+            </div>
+            <div className="flex justify-between">
+              <span>Ores Sold</span>
+              <span className="font-mono text-[#A5F3FF]">{formatNumber(oresSold)}</span>
             </div>
             <div className="pt-2 text-[11px] text-[#B0BEC5]/80">
-              Fixed slots on every menu: <span className="font-mono text-white">45</span> Back ·{' '}
-              <span className="font-mono text-white">48/50</span> Pages ·{' '}
-              <span className="font-mono text-white">49</span> Close
+              Fixed slots: <span className="font-mono text-white">45</span> Back ·{' '}
+              <span className="font-mono text-white">49</span> Close ·{' '}
+              <span className="font-mono text-white">53</span> Staff/History
             </div>
           </div>
         </aside>

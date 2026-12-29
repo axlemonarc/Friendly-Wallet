@@ -1,6 +1,7 @@
 package com.friendlywallet.listener;
 
 import com.friendlywallet.FriendlyWallet;
+import com.friendlywallet.currency.CurrencyBackend;
 import com.friendlywallet.currency.CurrencyConfig;
 import com.friendlywallet.currency.DenominationCalculator;
 import com.friendlywallet.currency.NoteInfo;
@@ -21,8 +22,8 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Handles single-use banknote redemption (with atomic SQLite note-ID locking),
- * splitting into smaller unique-ID notes, and blocking note placement.
+ * Handles stackable banknote redemption (Right-Click = 1, Shift+Right-Click = full stack),
+ * splitting 1 note down into smaller bills (Sneak+Left-Click), and blocking note placement.
  */
 public final class NoteListener implements Listener {
 
@@ -61,7 +62,8 @@ public final class NoteListener implements Listener {
         if (event.getAction() == Action.RIGHT_CLICK_AIR || event.getAction() == Action.RIGHT_CLICK_BLOCK) {
             if (!plugin.getConfig().getBoolean("notes.right-click-deposit", true)) return;
             event.setCancelled(true);
-            redeemSingle(plugin, player, info, held);
+            int qty = player.isSneaking() ? held.getAmount() : 1;
+            redeemStack(plugin, player, info, held, qty);
             return;
         }
 
@@ -69,17 +71,19 @@ public final class NoteListener implements Listener {
                 && (event.getAction() == Action.LEFT_CLICK_AIR || event.getAction() == Action.LEFT_CLICK_BLOCK)) {
             if (!plugin.getConfig().getBoolean("notes.allow-splitting", true)) return;
             event.setCancelled(true);
-            splitNote(player, info, held);
+            splitOneNote(player, info, held);
         }
     }
 
-    public static boolean redeemSingle(FriendlyWallet plugin, Player player, NoteInfo info, ItemStack itemStack) {
+    public static boolean redeemStack(FriendlyWallet plugin, Player player, NoteInfo info,
+                                      ItemStack itemStack, int requestedCount) {
         if (plugin.getNoteValidator().isExpired(info)) {
             player.getInventory().removeItem(itemStack);
             TextUtil.send(player, "That banknote has expired and was removed.", "#FF6B6B");
             return false;
         }
 
+        int count = Math.max(1, Math.min(itemStack.getAmount(), requestedCount));
         CurrencyConfig currency = info.currency();
         if (!currency.isWorldAllowed(player.getWorld().getName())) {
             TextUtil.send(player, "You cannot redeem " + currency.name() + " notes in this world.", "#FF6B6B");
@@ -90,58 +94,49 @@ public final class NoteListener implements Listener {
             return false;
         }
 
-        int gross = info.value();
-        long tax = currency.tax().applyOnDeposit() ? currency.tax().calculateTax(gross) : 0L;
+        long gross = (long) info.value() * count;
+        long tax = currency.tax().applyOnDeposit() ? currency.tax().calculateTax(info.value()) * count : 0L;
         long net = Math.max(0L, gross - tax);
 
-        // Atomic single-use claim in SQLite PK table
-        boolean claimed = plugin.getDatabase().tryClaimNoteSync(
-                info.noteId(), currency.id(), gross, (int) tax, (int) net,
-                player.getUniqueId().toString(), "REDEEM");
-        if (!claimed) {
-            itemStack.setAmount(itemStack.getAmount() - 1);
-            TextUtil.send(player, "Note " + info.noteId() + " has already been redeemed!", "#FF6B6B");
-            return false;
-        }
-
         double before = plugin.getEconomyBridge().getBalance(player, currency);
+        String prefix = count > 1 ? count + "×" : "";
         String reason = tax > 0
-                ? "Redeemed " + currency.format(gross) + " (-" + currency.format(tax) + " tax)"
-                : "Redeemed " + currency.format(gross);
+                ? "Redeemed " + prefix + currency.format(info.value()) + " (-" + currency.format(tax) + " tax)"
+                : "Redeemed " + prefix + currency.format(info.value());
+
+        // Remove items first so simultaneous clicks/packets cannot double-redeem
+        itemStack.setAmount(itemStack.getAmount() - count);
 
         plugin.getTagRegistry().tag(player.getUniqueId(), "FriendlyWallet", reason, Map.of(
-                "note_id", info.noteId(),
+                "internal_transfer", "true",
                 "gross", String.valueOf(gross),
-                "tax_amount", String.valueOf(tax)
+                "tax_amount", String.valueOf(tax),
+                "note_count", String.valueOf(count)
         ));
         boolean deposited;
         try {
             deposited = plugin.getEconomyBridge().deposit(player, currency, net);
         } finally {
-            // For vanilla XP, log directly because ExcellentEconomy does not fire events for XP
-            if (currency.backend() == com.friendlywallet.currency.CurrencyBackend.XP) {
-                plugin.getTagRegistry().clearTag(player.getUniqueId());
-            } else if (!plugin.getEventBridge().isHookedExcellentEconomy()) {
+            if (currency.backend() == CurrencyBackend.XP || !plugin.getEventBridge().isHookedExcellentEconomy()) {
                 plugin.getTagRegistry().clearTag(player.getUniqueId());
             }
         }
 
         if (!deposited) {
-            plugin.getDatabase().releaseNoteClaimSync(info.noteId());
-            TextUtil.send(player, "Deposit failed — your note was NOT consumed.", "#FF6B6B");
+            ItemStack refund = plugin.getNoteFactory().createNote(player, currency, info.value(), count);
+            Map<Integer, ItemStack> overflow = player.getInventory().addItem(refund);
+            overflow.values().forEach(s -> player.getWorld().dropItemNaturally(player.getLocation(), s));
+            TextUtil.send(player, "Deposit failed — your notes were returned.", "#FF6B6B");
             return false;
         }
 
-        itemStack.setAmount(itemStack.getAmount() - 1);
-
-        if (currency.backend() == com.friendlywallet.currency.CurrencyBackend.XP
-                || !plugin.getEventBridge().isHookedExcellentEconomy()) {
-            double after = currency.backend() == com.friendlywallet.currency.CurrencyBackend.XP
+        if (currency.backend() == CurrencyBackend.XP || !plugin.getEventBridge().isHookedExcellentEconomy()) {
+            double after = currency.backend() == CurrencyBackend.XP
                     ? ExperienceUtil.getTotalExperience(player) : before + net;
             plugin.getDatabase().logTransactionAsync(
                     player.getUniqueId().toString(), player.getName(), currency.id(),
-                    net, tax, before, after, "FriendlyWallet", reason, info.noteId(),
-                    "gross=" + gross + "; tax=" + tax);
+                    net, tax, before, after, "FriendlyWallet", reason, "",
+                    "internal_transfer=true; gross=" + gross + "; tax=" + tax + "; count=" + count);
         }
 
         if (plugin.getConfig().getBoolean("sounds.enabled", true)) {
@@ -149,59 +144,48 @@ public final class NoteListener implements Listener {
         }
 
         if (tax > 0) {
-            TextUtil.send(player, "Redeemed " + currency.format(gross)
-                    + " (-" + currency.format(tax) + " tax) → +" + currency.format(net)
-                    + " [" + info.noteId() + "]", "#55FF88");
+            TextUtil.send(player, "Redeemed " + prefix + currency.format(info.value())
+                    + " (-" + currency.format(tax) + " tax) → +" + currency.format(net), "#55FF88");
         } else {
-            TextUtil.send(player, "Redeemed +" + currency.format(net) + " [" + info.noteId() + "]", "#55FF88");
+            TextUtil.send(player, "Redeemed +" + currency.format(net)
+                    + (count > 1 ? " (" + count + " notes)" : ""), "#55FF88");
         }
         return true;
     }
 
     public static void redeemAllInInventory(FriendlyWallet plugin, Player player) {
-        int count = 0;
+        int stacks = 0;
         for (ItemStack item : player.getInventory().getContents()) {
             if (item == null || item.getType().isAir()) continue;
             Optional<NoteInfo> info = plugin.getNoteValidator().validate(item);
             if (info.isEmpty()) continue;
-            if (redeemSingle(plugin, player, info.get(), item)) count++;
+            if (redeemStack(plugin, player, info.get(), item, item.getAmount())) stacks++;
         }
-        if (count == 0) {
+        if (stacks == 0) {
             TextUtil.send(player, "No valid banknotes found in your inventory.", "#FFD166");
         }
     }
 
-    private void splitNote(Player player, NoteInfo info, ItemStack held) {
+    private void splitOneNote(Player player, NoteInfo info, ItemStack held) {
         Map<Integer, Integer> breakdown = DenominationCalculator.splitDown(info.value(), info.currency().denominations());
         if (breakdown.isEmpty()) {
             TextUtil.send(player, "This note cannot be split any further.", "#FFD166");
             return;
         }
-        int maxNotes = plugin.getConfig().getInt("limits.max-notes-per-withdraw", 36);
         int totalNew = DenominationCalculator.totalNoteCount(breakdown);
-        if (maxNotes > 0 && totalNew > maxNotes) {
-            TextUtil.send(player, "Splitting would create " + totalNew + " notes (limit " + maxNotes + ").", "#FF6B6B");
-            return;
-        }
-
-        boolean claimed = plugin.getDatabase().tryClaimNoteSync(
-                info.noteId(), info.currency().id(), info.value(), 0, 0,
-                player.getUniqueId().toString(), "SPLIT");
-        if (!claimed) {
-            held.setAmount(held.getAmount() - 1);
-            TextUtil.send(player, "That note ID has already been used.", "#FF6B6B");
-            return;
-        }
-
         held.setAmount(held.getAmount() - 1);
+
         for (Map.Entry<Integer, Integer> entry : breakdown.entrySet()) {
-            for (int i = 0; i < entry.getValue(); i++) {
-                ItemStack sub = plugin.getNoteFactory().createNote(player, info.currency(), entry.getKey(), player.getName());
+            int remaining = entry.getValue();
+            while (remaining > 0) {
+                int stackSize = Math.min(64, remaining);
+                ItemStack sub = plugin.getNoteFactory().createNote(player, info.currency(), entry.getKey(), stackSize);
                 Map<Integer, ItemStack> overflow = player.getInventory().addItem(sub);
                 overflow.values().forEach(s -> player.getWorld().dropItemNaturally(player.getLocation(), s));
+                remaining -= stackSize;
             }
         }
         player.playSound(player.getLocation(), Sound.ENTITY_ITEM_PICKUP, 1.0f, 1.0f);
-        TextUtil.send(player, "Split " + info.currency().format(info.value()) + " into " + totalNew + " unique notes.", "#5CE1FF");
+        TextUtil.send(player, "Split " + info.currency().format(info.value()) + " into " + totalNew + " smaller notes.", "#5CE1FF");
     }
 }
